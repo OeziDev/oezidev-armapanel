@@ -1,0 +1,17 @@
+<%- include('../partials/head') %>
+<div class="page-head"><div><div class="page-title">Borsa</div><div class="page-sub"><%= rows.length %> ürün — dinamik market fiyatları</div></div></div>
+<div class="card"><div class="table-wrap"><table class="t">
+  <thead><tr><th>Ürün</th><th>Fiyat</th><% if (has('oldPrice')) { %><th>Önceki fiyat</th><th>Değişim</th><% } %><% if (has('soldAmount')) { %><th>Satış adedi</th><% } %></tr></thead>
+  <tbody>
+  <% if (!rows.length) { %><tr><td colspan="5" class="empty">Ürün yok.</td></tr><% } %>
+  <% rows.forEach(r => { const old = Number(r.oldPrice || 0); const ch = old > 0 ? Math.round((Number(r.price) - old) / old * 1000) / 10 : 0; %>
+  <tr>
+    <td class="mono" style="font-weight:600"><%= r.item %></td>
+    <td><% if (can('borsa.edit')) { %><input class="input input-inline" data-set data-url="/borsa/update?item=<%= encodeURIComponent(r.item) %>" data-field="price" data-orig="<%= r.price %>" value="<%= r.price %>"><% } else { %><span class="mono gold"><%= fmt.money(r.price) %></span><% } %></td>
+    <% if (has('oldPrice')) { %><td class="mono muted"><%= fmt.money(r.oldPrice) %></td><td><% if (ch > 0) { %><span class="badge b-green">+<%= ch %>%</span><% } else if (ch < 0) { %><span class="badge b-red"><%= ch %>%</span><% } else { %><span class="badge b-muted">—</span><% } %></td><% } %>
+    <% if (has('soldAmount')) { %><td class="mono"><%= fmt.num(r.soldAmount) %></td><% } %>
+  </tr>
+  <% }) %>
+  </tbody>
+</table></div></div>
+<%- include('../partials/foot') %>

@@ -1,0 +1,27 @@
+<%- include('../partials/head') %>
+<div class="page-head"><div><div class="page-title">Loglar</div><div class="page-sub">Panelde yapılan her işlem · <%= fmt.num(total) %> kayıt</div></div></div>
+<form class="searchbar" method="get" action="/logs">
+  <input class="input" name="q" value="<%= q %>" placeholder="Oyuncu, Steam ID, detay…">
+  <select class="select" name="action"><option value="">Tüm işlemler</option><% for (const [k, v] of Object.entries(ACTIONS)) { %><option value="<%= k %>" <%= action === k ? 'selected' : '' %>><%= v %></option><% } %></select>
+  <select class="select" name="staff"><option value="">Tüm yetkililer</option><% staffList.forEach(s => { %><option value="<%= s.steamid %>" <%= staff === s.steamid ? 'selected' : '' %>><%= s.name %></option><% }) %></select>
+  <button class="btn btn-gold" type="submit"><%- icon('search') %> Filtrele</button>
+  <% if (q || action || staff) { %><a class="btn btn-muted" href="/logs">Temizle</a><% } %>
+</form>
+<div class="card"><div class="table-wrap"><table class="t">
+  <thead><tr><th>Tarih</th><th>Yetkili</th><th>İşlem</th><th>Hedef</th><th>Detay</th><th>IP</th></tr></thead>
+  <tbody>
+  <% if (!rows.length) { %><tr><td colspan="6" class="empty">Kayıt yok.</td></tr><% } %>
+  <% rows.forEach(l => { %>
+  <tr>
+    <td class="small muted nowrap"><%= fmt.date(l.created_at) %></td>
+    <td class="gold nowrap"><%= l.staff_name || '—' %></td>
+    <td><span class="badge <%= l.action.startsWith('rcon.ban') || l.action.endsWith('delete') ? 'b-red' : (l.action.startsWith('rcon') ? 'b-orange' : (l.action === 'legacy' ? 'b-muted' : 'b-blue')) %>"><%= ACTIONS[l.action] || l.action %></span></td>
+    <td class="small nowrap"><% if (/^\d{17}$/.test(l.target)) { %><%- include('../partials/player-link', { pid: l.target, name: l.target_name || l.target }) %><% } else { %><%= l.target_name || l.target %><% } %></td>
+    <td class="small" style="max-width:520px;word-break:break-word"><%= l.details %></td>
+    <td class="mono tiny faint"><%= l.ip %></td>
+  </tr>
+  <% }) %>
+  </tbody>
+</table></div></div>
+<%- include('../partials/pager') %>
+<%- include('../partials/foot') %>

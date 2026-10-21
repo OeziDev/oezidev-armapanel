@@ -1,0 +1,36 @@
+<%- include('../partials/head') %>
+<div class="page-head"><div><div class="page-title">Araçlar</div><div class="page-sub"><%= fmt.num(total) %> araç</div></div></div>
+<form class="searchbar" method="get" action="/vehicles">
+  <input class="input" name="q" value="<%= q %>" placeholder="Classname, plaka, sahip adı / Steam ID, araç #…">
+  <select class="select" name="side"><option value="">Tüm taraflar</option><option value="civ" <%= side === 'civ' ? 'selected' : '' %>>Sivil</option><option value="cop" <%= side === 'cop' ? 'selected' : '' %>>Polis</option><option value="med" <%= side === 'med' ? 'selected' : '' %>>Medic</option></select>
+  <% if (types.length) { %><select class="select" name="type"><option value="">Tüm türler</option><% types.forEach(t => { %><option <%= type === t ? 'selected' : '' %>><%= t %></option><% }) %></select><% } %>
+  <select class="select" name="state"><option value="">Tüm durumlar</option><option value="alive" <%= state === 'alive' ? 'selected' : '' %>>Sağlam</option><option value="destroyed" <%= state === 'destroyed' ? 'selected' : '' %>>Hurda</option><option value="impound" <%= state === 'impound' ? 'selected' : '' %>>Çekilmiş</option><option value="out" <%= state === 'out' ? 'selected' : '' %>>Dışarıda</option></select>
+  <button class="btn btn-gold" type="submit"><%- icon('search') %> Ara</button>
+  <% if (q || side || type || state) { %><a class="btn btn-muted" href="/vehicles">Temizle</a><% } %>
+</form>
+<div class="card"><div class="table-wrap"><table class="t">
+  <thead><tr><th>#</th><th>Sahip</th><th>Araç</th><th>Taraf</th><th>Tür</th><th>Plaka</th><% if (has('fuel')) { %><th>Yakıt</th><% } %><th>Durum</th><th>Kayıt</th><% if (can('vehicles.edit')) { %><th></th><% } %></tr></thead>
+  <tbody>
+  <% if (!rows.length) { %><tr><td colspan="10" class="empty">Araç bulunamadı.</td></tr><% } %>
+  <% rows.forEach(v => { const fuel = Math.round(Number(v.fuel || 0) * 100); %>
+  <tr data-row>
+    <td class="mono faint"><%= v.id %></td>
+    <td><%- include('../partials/player-link', { pid: v.pid, name: v.owner_name || v.pid }) %></td>
+    <td class="mono small"><%= v.classname %></td>
+    <td><span class="badge <%= v.side === 'cop' ? 'b-blue' : (v.side === 'med' ? 'b-green' : 'b-gold') %>"><%= v.side %></span></td>
+    <td class="small muted"><%= v.type %></td>
+    <td><% if (plateCol === 'plaka' && can('vehicles.edit')) { %><input class="input input-inline" data-set data-url="/vehicles/<%= v.id %>/update" data-field="plaka" data-orig="<%= v.plaka %>" value="<%= v.plaka %>" maxlength="16"><% } else { %><span class="mono small"><%= plateCol ? v[plateCol] : '' %></span><% } %></td>
+    <% if (has('fuel')) { %><td class="mono small <%= fuel < 25 ? 'red' : 'muted' %>"><%= fuel %>%</td><% } %>
+    <td class="nowrap">
+      <% if (has('alive')) { %><% if (can('vehicles.edit')) { %><label class="check small" title="Sağlam / hurda"><input type="checkbox" data-set data-url="/vehicles/<%= v.id %>/update" data-field="alive" data-orig="<%= Number(v.alive) ? 1 : 0 %>" <%= Number(v.alive) ? 'checked' : '' %>> sağlam</label><% } else if (!Number(v.alive)) { %><span class="badge b-red">hurda</span><% } %><% } %>
+      <% if (has('impound')) { %><% if (can('vehicles.edit')) { %><label class="check small" title="Çekilmiş"><input type="checkbox" data-set data-url="/vehicles/<%= v.id %>/update" data-field="impound" data-orig="<%= Number(v.impound) ? 1 : 0 %>" <%= Number(v.impound) ? 'checked' : '' %>> çekilmiş</label><% } else if (Number(v.impound)) { %><span class="badge b-orange">çekilmiş</span><% } %><% } %>
+      <% if (has('active') && Number(v.active)) { %><% if (can('vehicles.edit')) { %><button class="btn btn-sm btn-muted" data-post="/vehicles/<%= v.id %>/update" data-body='<%= JSON.stringify({ field: "active", value: "0" }) %>' data-confirm="Araç 'dışarıda' görünüyor. Garaja alınmış sayılsın mı? (Araç oyunda gerçekten dışarıdaysa kopyalanabilir — sadece takılı kalmış araçlar için kullanın.)">garaja al</button><% } else { %><span class="badge b-green">dışarıda</span><% } %><% } %>
+    </td>
+    <td class="small muted nowrap"><%= v.insert_time ? fmt.date(v.insert_time).slice(0, 10) : '' %></td>
+    <% if (can('vehicles.edit')) { %><td class="actions"><button class="btn btn-sm btn-red btn-icon" data-post="/vehicles/<%= v.id %>/delete" data-confirm="#<%= v.id %> <%= v.classname %> kalıcı olarak silinsin mi?" title="Sil"><%- icon('trash') %></button></td><% } %>
+  </tr>
+  <% }) %>
+  </tbody>
+</table></div></div>
+<%- include('../partials/pager') %>
+<%- include('../partials/foot') %>

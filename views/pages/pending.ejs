@@ -1,0 +1,32 @@
+<%- include('../partials/head') %>
+<div class="page-head"><div><div class="page-title">Bekleyen İşlemler</div><div class="page-sub">Oyuncu online olduğu için sıraya alınan değişiklikler</div></div></div>
+<div class="alert alert-info"><%- icon('clock') %><div>
+  Altis Life, oyundaki oyuncunun para ve lisans bilgisini belirli aralıklarla veritabanına <b>geri yazar</b>; oyuncu oyundayken veritabanında yapılan değişiklik kaybolur.
+  Bu yüzden bu tür değişiklikler burada bekletilir ve oyuncu oyundan çıktıktan <b><%= wait %> dk</b> sonra otomatik uygulanır.
+  <% if (mode === 'off') { %><p><b>Not:</b> Koruma şu an kapalı (Ayarlar &gt; Oyun).</p><% } %>
+</div></div>
+<div class="tabs">
+  <a class="tab <%= tab === 'pending' ? 'active' : '' %>" href="/pending">Bekleyenler</a>
+  <a class="tab <%= tab === 'done' ? 'active' : '' %>" href="/pending?tab=done">Geçmiş</a>
+</div>
+<div class="card"><div class="table-wrap"><table class="t">
+  <thead><tr><th>#</th><th>Oyuncu</th><th>İşlem</th><th>Yetkili</th><th>Tarih</th><th><%= tab === 'pending' ? 'Bekleme sebebi' : 'Sonuç' %></th><% if (tab === 'pending' && can('pending.manage')) { %><th></th><% } %></tr></thead>
+  <tbody>
+  <% if (!rows.length) { %><tr><td colspan="7" class="empty"><%= tab === 'pending' ? 'Bekleyen işlem yok.' : 'Kayıt yok.' %></td></tr><% } %>
+  <% rows.forEach(r => { %>
+  <tr data-row>
+    <td class="mono faint"><%= r.id %></td>
+    <td><%- include('../partials/player-link', { pid: r.pid, name: r.player_name || r.pid }) %></td>
+    <td><%= r.summary %></td>
+    <td class="small gold"><%= r.staff_name %></td>
+    <td class="small muted nowrap"><%= fmt.date(r.created_at) %></td>
+    <td class="small"><% if (r.status === 'pending') { %><span class="badge b-orange"><%= r.waiting %></span><% } else { %><span class="badge <%= r.status === 'done' ? 'b-green' : (r.status === 'failed' ? 'b-red' : 'b-muted') %>"><%= { done: 'uygulandı', failed: 'hata', cancelled: 'iptal' }[r.status] || r.status %></span> <span class="faint"><%= r.result %></span><% if (r.done_at) { %><div class="tiny faint"><%= fmt.date(r.done_at) %></div><% } %><% } %></td>
+    <% if (tab === 'pending' && can('pending.manage')) { %><td class="actions">
+      <button class="btn btn-sm btn-orange" data-post="/pending/<%= r.id %>/force" data-confirm="Oyuncu online olsa bile şimdi uygulansın mı? Oyuncu oyundaysa oyun bu değişikliği ezebilir.">Şimdi uygula</button>
+      <button class="btn btn-sm btn-muted" data-post="/pending/<%= r.id %>/cancel" data-confirm="İşlem iptal edilsin mi?">İptal</button>
+    </td><% } %>
+  </tr>
+  <% }) %>
+  </tbody>
+</table></div></div>
+<%- include('../partials/foot') %>

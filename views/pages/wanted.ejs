@@ -1,0 +1,22 @@
+<%- include('../partials/head') %>
+<div class="page-head">
+  <div><div class="page-title">Arananlar</div><div class="page-sub"><%= rows.length %> kayıt</div></div>
+  <div class="page-actions"><% if (hasActive) { %><a class="btn btn-muted" href="/wanted<%= all ? '' : '?all=1' %>"><%= all ? 'Sadece aktifler' : 'Eski kayıtlar dahil' %></a><% } %></div>
+</div>
+<div class="card"><div class="table-wrap"><table class="t">
+  <thead><tr><th>Oyuncu</th><th>Suçlar</th><th>Ödül</th><th>Kayıt</th><% if (can('wanted.edit')) { %><th></th><% } %></tr></thead>
+  <tbody>
+  <% if (!rows.length) { %><tr><td colspan="5" class="empty">Aranan kimse yok.</td></tr><% } %>
+  <% rows.forEach(w => { %>
+  <tr data-row>
+    <td><%- include('../partials/player-link', { pid: w.wantedID, name: w.wantedName }) %> <% if (hasActive && Number(w.active)) { %><span class="badge b-red">aranıyor</span><% } %></td>
+    <td><% w.crimes.forEach(c => { %><span class="chip"><%= c %></span><% }) %></td>
+    <td class="mono gold nowrap"><%= fmt.money(w.wantedBounty) %></td>
+    <td class="small muted nowrap"><%= fmt.date(w.insert_time) %></td>
+    <% if (can('wanted.edit')) { %><td class="actions"><% if (!hasActive || Number(w.active)) { %><button class="btn btn-sm btn-green" data-post="/wanted/<%= encodeURIComponent(w.wantedID) %>/clear" data-confirm="<%= w.wantedName %> için aranma kaydı temizlensin mi?">Temizle</button><% } %></td><% } %>
+  </tr>
+  <% }) %>
+  </tbody>
+</table></div></div>
+<p class="help">Suç kodları Altis Life'ın kendi kodlarıdır (ör. 187 = cinayet, 211 = soygun).</p>
+<%- include('../partials/foot') %>

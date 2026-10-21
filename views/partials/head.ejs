@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="csrf-token" content="<%= csrf %>">
+<title><%= title ? title + ' — ' : '' %><%= S('panel_name') %> <%= S('panel_subtitle') %></title>
+<link rel="icon" href="/static/img/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<link href="/static/css/panel.css?v=<%= assetVersion %>" rel="stylesheet">
+<script src="/static/js/anim-head.js?v=<%= assetVersion %>"></script>
+</head>
+<body>
+<div id="toasts"></div>
+<div class="nav-progress" aria-hidden="true"></div>
+<header class="topbar">
+  <button class="tb-btn menu-toggle" data-toggle-sidebar aria-label="Menü"><%- icon('menu') %></button>
+  <a href="/" class="brand"><%- include('brand') %><span class="brand-name"><%= S('panel_name') %></span><span class="brand-sub"><%= S('panel_subtitle') %></span></a>
+  <div class="tb-right">
+    <% if (rconState.configured && can('rcon.view')) { %>
+      <a href="/server" class="tb-status" id="tb-status" title="Sunucu durumu">
+        <span class="dot <%= rconState.state === 'connected' ? 'on' : (rconState.state === 'connecting' ? 'warn' : 'off') %>"></span>
+        <span class="lbl"><%= rconState.state === 'connected' ? 'Online · ' + rconState.count + ' oyuncu' : (rconState.state === 'connecting' ? 'Bağlanıyor…' : 'Sunucuya ulaşılamıyor') %></span>
+      </a>
+    <% } %>
+    <a href="/profile" class="tb-user" title="Profil">
+      <% if (me.avatar) { %><img src="<%= me.avatar %>" alt="" referrerpolicy="no-referrer"><% } else { %><span class="avatar avatar-fallback"><%= (me.name || '?').slice(0,2).toUpperCase() %></span><% } %>
+      <span class="nm"><%= me.name || me.steamid %></span>
+    </a>
+    <form method="post" action="/logout" class="inline-form">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <button class="tb-btn" title="Çıkış" type="submit"><%- icon('logout') %></button>
+    </form>
+  </div>
+</header>
+<aside class="sidebar" id="sidebar">
+  <nav>
+  <% let pendingSection = null, navN = 0; for (const item of menu) {
+       if (item.section) { pendingSection = item.section; continue; }
+       const perms = Array.isArray(item.perm) ? item.perm : (item.perm ? [item.perm] : []);
+       if (perms.length && !perms.some((p) => can(p))) continue;
+       if (pendingSection) { %><div class="nav-section" style="--n:<%= navN++ %>"><%= pendingSection %></div><% pendingSection = null; }
+       const active = item.href === '/' ? path === '/' : (path === item.href || path.startsWith(item.href + '/')); %>
+    <a class="nav-item<%= active ? ' active' : '' %>" href="<%= item.href %>" style="--n:<%= navN++ %>"><%- icon(item.icon) %><span><%= item.label %></span><% if (item.badge === 'pending' && pendingCount > 0) { %><span class="nav-badge"><%= pendingCount %></span><% } %><% if (item.badge === 'alarms' && alarmCount > 0 && can('gamelog.view')) { %><span class="nav-badge nav-badge-red" title="Son 24 saatteki alarmlar"><%= alarmCount %></span><% } %></a>
+  <% } %>
+  </nav>
+  <div class="sidebar-foot">ArmaPanel v<%= appVersion %></div>
+</aside>
+<main class="main">
+<% for (const f of flash) { %>
+  <div class="alert alert-<%= f.type %>"><%- icon(f.type === 'success' ? 'check' : (f.type === 'error' ? 'alert' : 'alert')) %><div><%= f.text %></div></div>
+<% } %>

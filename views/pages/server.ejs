@@ -1,0 +1,55 @@
+<%- include('../partials/head') %>
+<div class="page-head">
+  <div><div class="page-title">Sunucu</div><div class="page-sub">BattlEye RCON — online oyuncular ve sunucu kontrolü</div></div>
+  <div class="page-actions"><span class="tb-status" id="server-state"><span class="dot"></span> …</span></div>
+</div>
+<% if (!configured) { %>
+  <div class="alert alert-warn"><%- icon('alert') %><div>RCON ayarlanmamış. <% if (can('settings.manage')) { %><a href="/settings?tab=rcon">Ayarlar &gt; RCON</a> bölümünden sunucu IP, port ve şifreyi girin.<% } else { %>Bir süper adminden ayarlamasını isteyin.<% } %></div></div>
+<% } %>
+
+<div class="grid grid-side">
+  <div>
+    <div class="card">
+      <div class="card-head"><div class="card-title"><%- icon('users') %> Online oyuncular · <span id="online-count">—</span></div><button class="btn btn-sm btn-muted" id="online-refresh"><%- icon('refresh') %> Yenile</button></div>
+      <div id="online-players" data-mode="full" data-players="<%= can('players.view') ? 1 : 0 %>" data-msg="<%= can('rcon.message') ? 1 : 0 %>" data-kick="<%= can('rcon.kick') ? 1 : 0 %>" data-ban="<%= can('rcon.ban') ? 1 : 0 %>"><div class="empty loading">Yükleniyor…</div></div>
+      <div class="card-foot">Liste her birkaç saniyede bir yenilenir. Oyuncu adı veritabanındaki kayıtla BattlEye GUID üzerinden eşleşir.</div>
+    </div>
+  </div>
+  <div>
+    <div class="card"><div class="card-head"><div class="card-title"><%- icon('power') %> Sunucu kontrolü</div></div><div class="card-body stack">
+      <% if (can('rcon.message')) { %><button class="btn btn-blue btn-block" data-modal-open="modal-global"><%- icon('message') %> Herkese mesaj gönder</button><% } %>
+      <% if (can('rcon.lock')) { %>
+        <div class="row"><button class="btn btn-muted" style="flex:1" data-server-action="lock" data-confirm="Sunucu kilitlensin mi? Yeni oyuncu giremez."><%- icon('lock') %> Kilitle</button><button class="btn btn-muted" style="flex:1" data-server-action="unlock"><%- icon('unlock') %> Kilidi aç</button></div>
+      <% } %>
+      <% if (can('rcon.restart')) { %>
+        <button class="btn btn-orange btn-block" data-server-action="restart" data-confirm="Görev (mission) yeniden başlatılsın mı? Oyuncular lobiye düşer."><%- icon('refresh') %> Görevi yeniden başlat (#restart)</button>
+        <button class="btn btn-orange btn-block" data-server-action="restartserver" data-confirm="Arma sunucusu tamamen yeniden başlatılsın mı? Herkes düşer."><%- icon('refresh') %> Sunucuyu yeniden başlat (#restartserver)</button>
+      <% } %>
+      <% if (can('rcon.shutdown')) { %>
+        <button class="btn btn-red btn-block" data-server-action="shutdown" data-confirm="Sunucu KAPATILSIN mı? Tekrar açmak için sunucu makinesinden başlatmak gerekir."><%- icon('power') %> Sunucuyu kapat (#shutdown)</button>
+      <% } %>
+      <% if (can('rcon.console')) { %><a class="btn btn-muted btn-block" href="/console"><%- icon('terminal') %> Canlı konsol</a><% } %>
+    </div></div>
+    <% if (can('rcon.ban')) { %>
+    <div class="card"><div class="card-head"><div class="card-title"><%- icon('ban') %> Çevrimdışı ban</div></div><div class="card-body">
+      <p class="muted small mb">Oyunda olmayan birini Steam64 ID veya BattlEye GUID ile banla.</p>
+      <form data-ajax action="/live/ban" data-reset data-onsuccess="reload-bans">
+        <div class="field" style="position:relative"><label class="label">Oyuncu ara / Steam64 ID</label><input class="input" data-player-search data-target="ob-steamid" data-name-target="ob-name" placeholder="İsim yazın veya Steam64 ID yapıştırın" autocomplete="off"></div>
+        <input type="hidden" name="steamid" id="ob-steamid"><input type="hidden" name="name" id="ob-name">
+        <div class="field"><label class="label">ya da BattlEye GUID</label><input class="input mono" name="guid" placeholder="32 karakter" autocomplete="off"></div>
+        <div class="row"><div class="field" style="flex:1"><label class="label">Süre (dk, 0 = kalıcı)</label><input class="input" name="minutes" value="0" inputmode="numeric"></div></div>
+        <div class="field"><label class="label">Sebep</label><input class="input" name="reason" required maxlength="120"></div>
+        <button class="btn btn-red btn-block" type="submit"><%- icon('ban') %> Banla</button>
+      </form>
+    </div></div>
+    <% } %>
+  </div>
+</div>
+<% if (can('rcon.ban')) { %>
+<div class="card">
+  <div class="card-head"><div class="card-title"><%- icon('ban') %> BattlEye ban listesi · <span id="be-bans-count">…</span></div><div class="row"><input class="input input-sm" id="be-bans-q" placeholder="Ara…" style="width:200px"><button class="btn btn-sm btn-muted" type="button" data-reload-bans title="Yenile"><%- icon('refresh') %></button></div></div>
+  <div id="be-bans"></div>
+</div>
+<% } %>
+<%- include('../partials/rcon-modals') %>
+<%- include('../partials/foot') %>

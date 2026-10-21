@@ -1,0 +1,29 @@
+<%- include('../partials/head') %>
+<div class="page-head">
+  <div><div class="page-title"><%= g.name %></div><div class="page-sub"><a class="muted" href="/gangs">← Çeteler</a> · #<%= g.id %></div></div>
+</div>
+<div class="stats">
+  <div class="stat"><div class="stat-val"><%= members.length %> / <%= g.maxmembers %></div><div class="stat-label">Üye</div></div>
+  <div class="stat green"><div class="stat-val"><%= fmt.money(g.bank) %></div><div class="stat-label">Çete bankası</div></div>
+  <div class="stat <%= Number(g.active) ? 'blue' : 'red' %>"><div class="stat-val"><%= Number(g.active) ? 'Aktif' : 'Pasif' %></div><div class="stat-label">Durum</div></div>
+</div>
+<% if (can('gangs.edit')) { %>
+<div class="card"><div class="card-head"><div class="card-title"><%- icon('edit') %> Düzenle</div></div><div class="card-body"><div class="form-grid">
+  <div><label class="label">Çete adı</label><input class="input" data-set data-url="/gangs/<%= g.id %>/update" data-field="name" data-orig="<%= g.name %>" value="<%= g.name %>" maxlength="32"></div>
+  <div><label class="label">Max üye</label><input class="input mono" data-set data-url="/gangs/<%= g.id %>/update" data-field="maxmembers" data-orig="<%= g.maxmembers %>" value="<%= g.maxmembers %>"></div>
+  <div><label class="label">Banka</label><input class="input mono" data-set data-url="/gangs/<%= g.id %>/update" data-field="bank" data-orig="<%= g.bank %>" value="<%= g.bank %>"></div>
+</div></div></div>
+<% } %>
+<div class="card"><div class="card-head"><div class="card-title"><%- icon('users') %> Üyeler</div></div>
+<div class="table-wrap"><table class="t"><thead><tr><th>Oyuncu</th><th>Steam64 ID</th><th>Son görülme</th><th></th></tr></thead><tbody>
+  <% if (!members.length) { %><tr><td colspan="4" class="empty">Üye yok.</td></tr><% } %>
+  <% members.forEach(m => { const owner = m.pid === String(g.owner); %>
+  <tr data-row>
+    <td><%- include('../partials/player-link', { pid: m.pid, name: m.name || '(veritabanında yok)' }) %> <% if (owner) { %><span class="badge b-gold">lider</span><% } %></td>
+    <td class="mono small"><span class="copy" data-copy="<%= m.pid %>"><%= m.pid %></span></td>
+    <td class="small muted"><%= fmt.date(m.last_seen) %></td>
+    <td class="actions"><% if (can('gangs.edit') && !owner) { %><button class="btn btn-sm btn-red" data-post="/gangs/<%= g.id %>/remove-member" data-body='<%= JSON.stringify({ pid: m.pid }) %>' data-confirm="<%= m.name || m.pid %> çeteden çıkarılsın mı?">Çıkar</button><% } %></td>
+  </tr>
+  <% }) %>
+</tbody></table></div></div>
+<%- include('../partials/foot') %>

@@ -1,0 +1,10 @@
+<%- include('../partials/bare-head') %>
+<div class="center-wrap"><div class="auth-box">
+  <%- include('../partials/brand') %>
+  <div class="auth-title">Bakım</div>
+  <div class="auth-sub">Veritabanına ulaşılamıyor</div>
+  <div class="alert alert-error" style="text-align:left"><%- icon('database') %><div><%= error || 'Bağlantı kurulamadı.' %></div></div>
+  <p class="muted small">Panel her 10 saniyede bir otomatik olarak tekrar bağlanmayı dener. MySQL sunucusunun açık olduğundan emin olun. Bağlantı bilgileri değiştiyse sunucuda <span class="mono">config/config.json</span> dosyasındaki "db" bölümünü düzeltip paneli yeniden başlatın (<span class="mono">pm2 restart armapanel</span>).</p>
+  <div class="mt"><a class="btn btn-gold" href="">Yenile</a></div>
+</div></div>
+<%- include('../partials/bare-foot') %>

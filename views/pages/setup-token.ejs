@@ -1,0 +1,15 @@
+<%- include('../partials/bare-head') %>
+<div class="center-wrap"><div class="auth-box">
+  <%- include('../partials/brand') %>
+  <div class="auth-title">Kurulum</div>
+  <div class="auth-sub">Kurulum anahtarı</div>
+  <% if (error) { %><div class="alert alert-error" style="text-align:left"><%- icon('alert') %><div><%= error %></div></div><% } %>
+  <div class="info-box"><b>Neden?</b>Kurulum sihirbazını sadece sunucunun sahibi açabilsin diye bir anahtar istenir. Anahtar, kurulum scriptinin en sonunda yazdığı bağlantının içinde. Sunucuda <span class="mono">pm2 logs armapanel</span> komutu ile ya da <span class="mono">config/config.json</span> dosyasındaki <span class="mono">setupToken</span> satırından da görebilirsin.</div>
+  <form method="post" action="/setup/token" style="text-align:left">
+    <input type="hidden" name="_csrf" value="<%= csrf %>">
+    <label class="label">Kurulum anahtarı</label>
+    <input class="input mono" name="token" autocomplete="off" required autofocus>
+    <button class="btn btn-solid btn-block btn-lg mt" type="submit">Devam</button>
+  </form>
+</div></div>
+<%- include('../partials/bare-foot') %>

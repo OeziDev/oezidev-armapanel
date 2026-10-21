@@ -1,0 +1,26 @@
+<%- include('../partials/head') %>
+<div class="page-head">
+  <div><div class="page-title">Canlı Konsol</div><div class="page-sub">BattlEye RCON — chat, giriş/çıkış ve sunucu mesajları</div></div>
+  <div class="page-actions"><span class="tb-status" id="console-state"><span class="dot"></span> …</span></div>
+</div>
+<div class="card"><div class="card-body">
+  <div class="console-filters mb">
+    <label class="check"><input type="checkbox" data-con-filter value="chat" checked> Chat</label>
+    <label class="check"><input type="checkbox" data-con-filter value="join" checked> Giriş</label>
+    <label class="check"><input type="checkbox" data-con-filter value="leave" checked> Çıkış</label>
+    <label class="check"><input type="checkbox" data-con-filter value="kick" checked> Kick / Ban</label>
+    <label class="check"><input type="checkbox" data-con-filter value="be" checked> BattlEye</label>
+    <label class="check"><input type="checkbox" data-con-filter value="guid"> GUID doğrulama</label>
+    <label class="check"><input type="checkbox" data-con-filter value="rcon"> RCON admin</label>
+    <label class="check"><input type="checkbox" data-con-filter value="panel" checked> Panel</label>
+  </div>
+  <div class="console-wrap"><div class="console" id="console"><div class="empty">Henüz mesaj yok. Konsol, panel açıldığından beri gelen mesajları gösterir (son 1000 satır).</div></div></div>
+  <% if (can('rcon.command')) { %>
+  <form class="console-bar" id="console-form" autocomplete="off">
+    <input class="input mono" name="cmd" placeholder="RCON komutu — ör. players, bans, say -1 Merhaba, #lock" maxlength="300">
+    <button class="btn btn-gold" type="submit"><%- icon('terminal') %> Gönder</button>
+  </form>
+  <div class="help">Her komut panel loguna yazılır. Komut listesi: players, bans, say &lt;-1|#&gt; mesaj, kick &lt;#&gt; sebep, ban &lt;#&gt; dk sebep, addBan &lt;GUID&gt; dk sebep, removeBan &lt;#&gt;, loadBans, writeBans, missions, #lock, #unlock, #restart, #restartserver, #shutdown</div>
+  <% } %>
+</div></div>
+<%- include('../partials/foot') %>

@@ -1,0 +1,49 @@
+<%- include('../partials/head') %>
+<% const ST = { paid: ['b-green', 'ödendi'], pending: ['b-orange', 'bekliyor'], cancelled: ['b-muted', 'iptal'], legacy: ['b-muted', 'eski kayıt'] }; %>
+<div class="page-head">
+  <div><div class="page-title">Tazminatlar</div><div class="page-sub">Ödenen: <%= fmt.money(sum.paid) %> · Bekleyen: <%= fmt.money(sum.waiting) %></div></div>
+  <div class="page-actions"><% if (can('reimburse.add')) { %><button class="btn btn-green" data-modal-open="modal-reimb"><%- icon('plus') %> Tazminat ver</button><% } %></div>
+</div>
+<div class="alert alert-info"><%- icon('coins') %><div>Tazminat artık sadece kayıt değil: tutar oyuncunun hesabına <b>gerçekten yatırılır</b>. Oyuncu o an oyundaysa sıraya alınır ve oyundan çıktıktan <%= S('offline_wait') %> dk sonra otomatik yatar (Altis Life online oyuncunun parasını kendi kaydıyla ezdiği için).</div></div>
+<form class="searchbar" method="get" action="/reimburse">
+  <input class="input" name="q" value="<%= q %>" placeholder="Oyuncu, Steam ID, yetkili, sebep…">
+  <select class="select" name="status"><option value="">Tüm durumlar</option><% for (const [k, v] of Object.entries(ST)) { %><option value="<%= k %>" <%= status === k ? 'selected' : '' %>><%= v[1] %></option><% } %></select>
+  <button class="btn btn-gold" type="submit"><%- icon('search') %> Ara</button>
+  <% if (q || status) { %><a class="btn btn-muted" href="/reimburse">Temizle</a><% } %>
+</form>
+<div class="card"><div class="table-wrap"><table class="t">
+  <thead><tr><th>#</th><th>Oyuncu</th><th>Tutar</th><th>Hesap</th><th>Sebep</th><th>Yetkili</th><th>Durum</th><th>Tarih</th></tr></thead>
+  <tbody>
+  <% if (!rows.length) { %><tr><td colspan="8" class="empty">Kayıt yok.</td></tr><% } %>
+  <% rows.forEach(r => { const s = ST[r.status] || ['b-muted', r.status]; %>
+  <tr>
+    <td class="mono faint"><%= r.id %></td>
+    <td><%- include('../partials/player-link', { pid: r.pid, name: r.player_name || r.pid }) %></td>
+    <td class="mono gold nowrap"><%= fmt.money(r.amount) %></td>
+    <td class="small"><%= r.target === 'cash' ? 'nakit' : 'banka' %></td>
+    <td class="small"><%= r.reason %></td>
+    <td class="small gold"><%= r.staff_name %></td>
+    <td><span class="badge <%= s[0] %>"><%= s[1] %></span><% if (r.status === 'pending' && r.pending_id) { %> <a class="tiny" href="/pending">sıra #<%= r.pending_id %></a><% } %></td>
+    <td class="small muted nowrap"><%= fmt.date(r.created_at) %><% if (r.paid_at) { %><div class="tiny faint">ödendi: <%= fmt.date(r.paid_at) %></div><% } %></td>
+  </tr>
+  <% }) %>
+  </tbody>
+</table></div></div>
+<%- include('../partials/pager') %>
+<% if (can('reimburse.add')) { %>
+<div class="modal-bg <%= prefill.pid ? 'open' : '' %>" id="modal-reimb"><div class="modal">
+  <button class="modal-close" data-modal-close><%- icon('x') %></button>
+  <div class="modal-title">Tazminat ver</div>
+  <form data-ajax action="/reimburse">
+    <div class="field" style="position:relative"><label class="label">Oyuncu</label><input class="input" data-player-search data-target="rb-pid" value="<%= prefill.name %>" placeholder="İsim yazın veya Steam64 ID yapıştırın" autocomplete="off" required></div>
+    <input type="hidden" name="pid" id="rb-pid" value="<%= prefill.pid %>">
+    <div class="form-grid">
+      <div class="field"><label class="label">Tutar (<%= S('currency') %>)</label><input class="input mono" name="amount" inputmode="numeric" required></div>
+      <div class="field"><label class="label">Hesap</label><select class="select" name="target"><option value="bank">Banka</option><option value="cash">Nakit</option></select></div>
+    </div>
+    <div class="field"><label class="label">Sebep</label><input class="input" name="reason" maxlength="255" required placeholder="ör. Bug yüzünden kaybolan araç"></div>
+    <div class="modal-actions"><button class="btn btn-muted" data-modal-close type="button">İptal</button><button class="btn btn-green" type="submit">Tazminatı ver</button></div>
+  </form>
+</div></div>
+<% } %>
+<%- include('../partials/foot') %>

@@ -1,0 +1,76 @@
+<%- include('../partials/head') %>
+<div class="page-head">
+  <div><div class="page-title">Dashboard</div><div class="page-sub"><%= S('panel_name') %> Altis Life — genel bakış</div></div>
+  <div class="page-actions">
+    <% if (rconConfigured && can('rcon.view')) { %><span class="tb-status" id="server-state"><span class="dot"></span> …</span><% } %>
+    <% if (rconConfigured && can('rcon.message')) { %><button class="btn btn-blue" data-modal-open="modal-global"><%- icon('message') %> Herkese mesaj</button><% } %>
+  </div>
+</div>
+
+<div class="stats">
+  <% if (rconConfigured && can('rcon.view')) { %><a class="stat green" href="/server"><div class="stat-val" id="online-count">—</div><div class="stat-label">Şu an online</div></a><% } %>
+  <% if (s.players !== undefined) { %><a class="stat" href="/players"><div class="stat-val"><%= fmt.num(s.players) %></div><div class="stat-label">Kayıtlı oyuncu</div></a><% } %>
+  <% if (s.active24 !== undefined) { %><a class="stat blue" href="/players?sort=last_seen"><div class="stat-val"><%= fmt.num(s.active24) %></div><div class="stat-label">Son 24 saatte aktif</div></a><% } %>
+  <% if (s.new7 !== undefined && s.new7 !== null) { %><div class="stat"><div class="stat-val"><%= fmt.num(s.new7) %></div><div class="stat-label">Son 7 günde yeni</div></div><% } %>
+  <% if (s.money !== undefined) { %><div class="stat"><div class="stat-val stat-val-sm" title="<%= fmt.money(s.money) %>"><%= fmt.compact(s.money) %></div><div class="stat-label">Toplam para (nakit + banka)</div></div><% } %>
+  <% if (s.vehicles !== undefined && mod('vehicles')) { %><a class="stat blue" href="/vehicles"><div class="stat-val"><%= fmt.num(s.vehicles) %></div><div class="stat-label">Araç</div></a><% } %>
+  <% if (s.gangs !== undefined && mod('gangs')) { %><a class="stat orange" href="/gangs"><div class="stat-val"><%= fmt.num(s.gangs) %></div><div class="stat-label">Aktif çete</div></a><% } %>
+  <% if (s.houses !== undefined && mod('houses')) { %><a class="stat" href="/houses"><div class="stat-val"><%= fmt.num(s.houses) %></div><div class="stat-label">Sahipli ev</div></a><% } %>
+  <% if (s.wanted !== undefined && mod('wanted')) { %><a class="stat red" href="/wanted"><div class="stat-val"><%= fmt.num(s.wanted) %></div><div class="stat-label">Aranan</div></a><% } %>
+  <% if (pendingCount > 0) { %><a class="stat orange" href="/pending"><div class="stat-val"><%= pendingCount %></div><div class="stat-label">Bekleyen işlem</div></a><% } %>
+</div>
+
+<% if (alarms.length) { %>
+<div class="card card-alarm">
+  <div class="card-head"><div class="card-title red"><%- icon('bell') %> Son 24 saatin alarmları</div><a class="btn btn-sm btn-muted" href="/gamelog?cat=alarm">Tümü →</a></div>
+  <div class="table-wrap"><table class="t"><tbody>
+    <% alarms.forEach(a => { %><tr><td class="small muted nowrap"><%= fmt.agoSec(a.age) %></td><td><span class="badge <%= GL_STYLE[a.cat] || 'b-muted' %>"><%= GL_CATS[a.cat] || a.cat %></span></td><td class="small"><% if (a.pid) { %><%- include('../partials/player-link', { pid: a.pid, name: a.name || a.pid }) %><% } else { %><%= a.name %><% } %><% if (a.tpid) { %> → <%- include('../partials/player-link', { pid: a.tpid, name: a.tname || a.tpid }) %><% } %></td><td class="small"><%= a.text %></td></tr><% }) %>
+  </tbody></table></div>
+</div>
+<% } %>
+
+<div class="grid grid-2">
+  <% if (rconConfigured && can('rcon.view')) { %>
+  <div class="card">
+    <div class="card-head"><div class="card-title"><%- icon('server') %> Online oyuncular</div><button class="btn btn-sm btn-muted" id="online-refresh"><%- icon('refresh') %> Yenile</button></div>
+    <div id="online-players" data-mode="compact" data-players="<%= can('players.view') ? 1 : 0 %>" data-msg="<%= can('rcon.message') ? 1 : 0 %>" data-kick="<%= can('rcon.kick') ? 1 : 0 %>" data-ban="<%= can('rcon.ban') ? 1 : 0 %>"><div class="empty loading">Yükleniyor…</div></div>
+  </div>
+  <% } else if (!rconConfigured && can('settings.manage')) { %>
+  <div class="card"><div class="card-body">
+    <div class="alert alert-warn"><%- icon('alert') %><div>RCON ayarlanmamış — online oyuncular, kick/ban ve canlı konsol kapalı.</div></div>
+    <a href="/settings?tab=rcon" class="btn btn-gold">RCON ayarla</a>
+  </div></div>
+  <% } %>
+
+  <% if (recent.length) { %>
+  <div class="card">
+    <div class="card-head"><div class="card-title"><%- icon('users') %> Son görülen oyuncular</div><a class="btn btn-sm btn-muted" href="/players">Tümü →</a></div>
+    <div class="table-wrap"><table class="t"><thead><tr><th>Oyuncu</th><th>Rol</th><th>Son görülme</th></tr></thead><tbody>
+      <% for (const r of recent) { %>
+      <tr>
+        <td><a href="/players/<%= r.pid %>"><%= r.name %></a></td>
+        <td>
+          <% if (Number(r.coplevel) > 0) { %><span class="badge b-blue">Polis <%= r.coplevel %></span><% } %>
+          <% if (Number(r.mediclevel) > 0) { %><span class="badge b-green">Medic <%= r.mediclevel %></span><% } %>
+          <% if (Number(r.adminlevel) > 0) { %><span class="badge b-gold">Admin <%= r.adminlevel %></span><% } %>
+        </td>
+        <td class="small muted nowrap"><%= fmt.date(r.last_seen) %></td>
+      </tr>
+      <% } %>
+    </tbody></table></div>
+  </div>
+  <% } %>
+</div>
+
+<% if (logs.length) { %>
+<div class="card">
+  <div class="card-head"><div class="card-title"><%- icon('list') %> Son panel işlemleri</div><a class="btn btn-sm btn-muted" href="/logs">Tüm loglar →</a></div>
+  <div class="table-wrap"><table class="t"><tbody>
+    <% for (const l of logs) { %>
+    <tr><td class="small muted nowrap"><%= fmt.date(l.created_at) %></td><td class="gold nowrap"><%= l.staff_name %></td><td class="small"><%= l.target_name ? l.target_name + ' — ' : '' %><%= l.details || ACTIONS[l.action] || l.action %></td></tr>
+    <% } %>
+  </tbody></table></div>
+</div>
+<% } %>
+<%- include('../partials/rcon-modals') %>
+<%- include('../partials/foot') %>

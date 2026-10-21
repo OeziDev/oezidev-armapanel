@@ -1,0 +1,13 @@
+<% if (totalPages > 1) { %>
+<div class="pager">
+  <% if (page > 1) { %><a href="<%= qs({ page: page - 1 }) %>">&laquo;</a><% } else { %><span class="dis">&laquo;</span><% } %>
+  <% const from = Math.max(1, page - 3), to = Math.min(totalPages, page + 3); %>
+  <% if (from > 1) { %><a href="<%= qs({ page: 1 }) %>">1</a><% if (from > 2) { %><span class="dis">…</span><% } %><% } %>
+  <% for (let p = from; p <= to; p++) { %>
+    <% if (p === page) { %><span class="cur"><%= p %></span><% } else { %><a href="<%= qs({ page: p }) %>"><%= p %></a><% } %>
+  <% } %>
+  <% if (to < totalPages) { %><% if (to < totalPages - 1) { %><span class="dis">…</span><% } %><a href="<%= qs({ page: totalPages }) %>"><%= totalPages %></a><% } %>
+  <% if (page < totalPages) { %><a href="<%= qs({ page: page + 1 }) %>">&raquo;</a><% } else { %><span class="dis">&raquo;</span><% } %>
+  <span class="info muted">Toplam <%= fmt.num(total) %> kayıt</span>
+</div>
+<% } %>

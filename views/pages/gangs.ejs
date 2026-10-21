@@ -1,0 +1,28 @@
+<%- include('../partials/head') %>
+<div class="page-head"><div><div class="page-title">Çeteler</div><div class="page-sub"><%= rows.length %> çete</div></div></div>
+<form class="searchbar" method="get" action="/gangs">
+  <input class="input" name="q" value="<%= q %>" placeholder="Çete adı, lider adı / Steam ID…">
+  <button class="btn btn-gold" type="submit"><%- icon('search') %> Ara</button>
+  <% if (q) { %><a class="btn btn-muted" href="/gangs">Temizle</a><% } %>
+</form>
+<div class="card"><div class="table-wrap"><table class="t">
+  <thead><tr><th>#</th><th>Çete</th><th>Lider</th><th>Üye</th><th>Max üye</th><th>Banka</th><th>Durum</th><th>Kuruluş</th><th></th></tr></thead>
+  <tbody>
+  <% if (!rows.length) { %><tr><td colspan="9" class="empty">Çete bulunamadı.</td></tr><% } %>
+  <% rows.forEach(g => { const u = '/gangs/' + g.id + '/update'; %>
+  <tr>
+    <td class="mono faint"><%= g.id %></td>
+    <td><a href="/gangs/<%= g.id %>" style="font-weight:600"><%= g.name %></a></td>
+    <td><%- include('../partials/player-link', { pid: g.owner, name: g.owner_name || g.owner }) %></td>
+    <td class="mono"><%= g.memberCount %></td>
+    <td><% if (can('gangs.edit')) { %><input class="input input-inline" style="max-width:70px" data-set data-url="<%= u %>" data-field="maxmembers" data-orig="<%= g.maxmembers %>" value="<%= g.maxmembers %>"><% } else { %><%= g.maxmembers %><% } %></td>
+    <td><% if (can('gangs.edit')) { %><input class="input input-inline" data-set data-url="<%= u %>" data-field="bank" data-orig="<%= g.bank %>" value="<%= g.bank %>"><% } else { %><span class="mono"><%= fmt.money(g.bank) %></span><% } %></td>
+    <td><% if (can('gangs.edit')) { %><select class="select select-inline" data-set data-url="<%= u %>" data-field="active" data-orig="<%= Number(g.active) ? 1 : 0 %>"><option value="1" <%= Number(g.active) ? 'selected' : '' %>>Aktif</option><option value="0" <%= Number(g.active) ? '' : 'selected' %>>Pasif</option></select><% } else { %><span class="badge <%= Number(g.active) ? 'b-green' : 'b-muted' %>"><%= Number(g.active) ? 'aktif' : 'pasif' %></span><% } %></td>
+    <td class="small muted"><%= g.insert_time ? String(g.insert_time).slice(0, 10) : '' %></td>
+    <td class="actions"><a class="btn btn-sm btn-muted" href="/gangs/<%= g.id %>">Üyeler</a></td>
+  </tr>
+  <% }) %>
+  </tbody>
+</table></div></div>
+<% if (can('gangs.edit')) { %><p class="help">Not: çete üyeleri online iken banka değiştirilirse oyun eski değeri geri yazabilir.</p><% } %>
+<%- include('../partials/foot') %>

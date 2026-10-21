@@ -1,0 +1,1 @@
+<% if (pid) { %><% if (can('players.view')) { %><a href="/players/<%= pid %>"><%= name || pid %></a><% } else { %><%= name || pid %><% } %><% } else { %><span class="muted"><%= name || '—' %></span><% } %>

@@ -1,0 +1,13 @@
+<%- include('../partials/bare-head') %>
+<div class="center-wrap">
+  <div class="auth-box">
+    <%- include('../partials/brand') %>
+    <div class="auth-title"><%= S('panel_name') %></div>
+    <div class="auth-sub"><%= S('panel_subtitle') %></div>
+    <% if (error) { %><div class="alert alert-error" style="text-align:left"><%- icon('alert') %><div><%= error %></div></div><% } %>
+    <div class="info-box"><b>Yetkili girişi</b>Panele sadece yetki verilmiş Steam hesapları girebilir. Yetkiniz yoksa Steam ID'nizi bir süper admine iletin.</div>
+    <a href="/auth/steam" class="steam-btn"><%- include('../partials/steam-logo') %> Steam ile giriş yap</a>
+    <div class="small faint" style="margin-top:22px;letter-spacing:1px">Altis Life Yönetim Paneli</div>
+  </div>
+</div>
+<%- include('../partials/bare-foot') %>

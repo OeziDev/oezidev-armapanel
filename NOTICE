@@ -1,0 +1,59 @@
+ArmaPanel — Arma 3 Altis Life admin panel
+Copyright (C) 2026 OeziDev — https://github.com/OeziDev/oezidev-armapanel
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU Affero General Public License version 3 (AGPL-3.0-only),
+as published by the Free Software Foundation. The full license text is in the
+LICENSE file.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY
+WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A
+PARTICULAR PURPOSE. See the GNU Affero General Public License for more details.
+
+
+ADDITIONAL TERMS — Section 7 of the GNU AGPL v3
+===============================================
+
+The following additional terms apply under Section 7(b) and 7(c) of the
+GNU Affero General Public License version 3:
+
+1. Author attribution (Section 7(b)).
+   Every copy and every modified version of this program that is conveyed, or
+   that users interact with over a network, must keep the attribution
+   "Developed by OeziDev", linking to https://discord.gg/JNnkdBN5GP, visible in
+   the footer of the user interface (every page, including the login page),
+   as it appears in the original program. This attribution is part of the
+   program's Appropriate Legal Notices. You may change its styling, but you
+   may not remove, hide, shorten or replace it.
+
+2. Marking of modified versions (Section 7(c)).
+   Modified versions must not be presented as the original program. If you
+   distribute a modified version, state in its README that it is modified and
+   link to the original repository above.
+
+Reminder (Section 13): if you run a modified version for other users over a
+network (for example as an admin panel for your community), you must offer
+those users the Corresponding Source of your modified version.
+
+
+EK ŞARTLAR (Türkçe, bilgi amaçlı — bağlayıcı metin yukarıdaki İngilizce metindir)
+------------------------------------------------------------------------------
+1. "Developed by OeziDev" imzası (https://discord.gg/JNnkdBN5GP bağlantısıyla)
+   panelin her sayfasının alt kısmında, giriş sayfası dahil, görünür kalmalıdır.
+   Görünümü değiştirilebilir; silinemez, gizlenemez, kısaltılamaz.
+2. Değiştirilmiş sürümler orijinal gibi sunulamaz; README'de değiştirildiği
+   yazılmalı ve bu depoya bağlantı verilmelidir.
+3. Değiştirilmiş sürümü başkalarına (ör. topluluğunun yetkililerine) ağ üzerinden
+   kullandırıyorsan, değiştirdiğin kaynak kodu onlara da sunmalısın.
+
+
+ZUSÄTZLICHE BEDINGUNGEN (Deutsch, nur zur Information — maßgeblich ist der englische Text)
+---------------------------------------------------------------------------------------
+1. Der Hinweis "Developed by OeziDev" (mit Link zu https://discord.gg/JNnkdBN5GP)
+   muss in der Fußzeile jeder Seite der Oberfläche, einschließlich der
+   Login-Seite, sichtbar bleiben. Das Aussehen darf angepasst werden; der Hinweis
+   darf nicht entfernt, versteckt, gekürzt oder ersetzt werden.
+2. Veränderte Versionen dürfen nicht als Original ausgegeben werden; im README
+   muss stehen, dass sie verändert sind, mit Link zu diesem Repository.
+3. Wer eine veränderte Version anderen Nutzern über ein Netzwerk bereitstellt,
+   muss diesen Nutzern den veränderten Quellcode anbieten.

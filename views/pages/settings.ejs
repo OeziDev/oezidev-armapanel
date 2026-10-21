@@ -1,0 +1,254 @@
+<%- include('../partials/head') %>
+<% const tabs = [['general', 'Genel', 'globe'], ['rcon', 'Sunucu / RCON', 'server'], ['game', 'Oyun', 'gamepad'], ['modules', 'Modüller', 'box'], ['gamelog', 'Oyun Logu', 'activity'], ['backups', 'Yedekler', 'database'], ['steam', 'Steam', 'key'], ['api', 'API', 'plug'], ['db', 'Veritabanı', 'database'], ['system', 'Sistem', 'chart']]; %>
+<div class="page-head"><div><div class="page-title">Ayarlar</div><div class="page-sub">Bütün panel ayarları — dosya düzenlemeye gerek yok</div></div></div>
+<div class="tabs"><% tabs.forEach(([k, l, i]) => { %><a class="tab <%= tab === k ? 'active' : '' %>" href="/settings?tab=<%= k %>"><%- icon(i) %> <%= l %></a><% }) %></div>
+
+<% if (tab === 'general') { %>
+<div class="card" style="max-width:820px"><div class="card-body">
+  <form data-ajax action="/settings/general">
+    <div class="form-grid">
+      <div class="field"><label class="label">Panel / sunucu adı</label><input class="input" name="panel_name" value="<%= s.panel_name %>" maxlength="32"></div>
+      <div class="field"><label class="label">Alt başlık</label><input class="input" name="panel_subtitle" value="<%= s.panel_subtitle %>" maxlength="32"></div>
+      <div class="field"><label class="label">Para birimi</label><input class="input" name="currency" value="<%= s.currency %>" maxlength="6"></div>
+    </div>
+    <div class="field"><label class="label">Panel adresi</label><input class="input mono" name="base_url" value="<%= s.base_url %>" placeholder="ör. https://panel.armaturk.com" <%= isSuper ? 'required' : 'disabled' %>>
+      <div class="help">Steam girişi her zaman bu adrese döner. Panele alan adı bağladıysan buraya yaz (ör. <span class="mono">https://panel.armaturk.com</span>). <% if (!isSuper) { %>Sadece süper admin değiştirebilir.<% } %></div></div>
+    <button class="btn btn-solid" type="submit">Kaydet</button>
+  </form>
+</div></div>
+<% } %>
+
+<% if (tab === 'rcon') { %>
+<div class="card" style="max-width:820px"><div class="card-head"><div class="card-title"><%- icon('server') %> BattlEye RCON</div>
+  <span class="tb-status"><span class="dot <%= rconStatus.state === 'connected' ? 'on' : (rconStatus.state === 'connecting' ? 'warn' : 'off') %>"></span> <%= { connected: 'Bağlı', connecting: 'Bağlanıyor', error: 'Bağlantı yok', disabled: 'Kapalı' }[rconStatus.state] %></span>
+</div><div class="card-body">
+  <% if (rconStatus.state === 'error' && rconStatus.error) { %><div class="alert alert-error"><%- icon('alert') %><div><%= rconStatus.error %></div></div><% } %>
+  <form data-ajax action="/settings/rcon">
+    <label class="check mb"><input type="checkbox" name="rcon_enabled" value="1" <%= s.rcon_enabled === '1' ? 'checked' : '' %>> RCON bağlantısı açık</label>
+    <div class="form-grid">
+      <div class="field"><label class="label">Sunucu IP</label><input class="input" name="rcon_host" value="<%= s.rcon_host %>" placeholder="ör. 203.0.113.10"></div>
+      <div class="field"><label class="label">RCON portu</label><input class="input" name="rcon_port" value="<%= s.rcon_port %>" placeholder="ör. 2306" inputmode="numeric"></div>
+      <div class="field"><label class="label">RCON şifresi</label><input class="input" type="password" name="rcon_password" placeholder="<%= s.has_rcon_password ? '•••••••• (değiştirmek için yazın)' : 'şifre' %>" autocomplete="new-password"></div>
+      <div class="field"><label class="label">Oyuncu listesi yenileme (sn)</label><input class="input" name="rcon_poll" value="<%= s.rcon_poll %>" inputmode="numeric"></div>
+    </div>
+    <div class="help mb">Değerler sunucunun <span class="mono">BattlEye/beserver_x64.cfg</span> dosyasındaki <span class="mono">RConPort</span> ve <span class="mono">RConPassword</span>. Arma sunucusu başka makinedeyse o makinede bu UDP portu açık olmalı.</div>
+    <div class="test-result"></div>
+    <div class="row"><button class="btn btn-muted" data-test="/settings/rcon/test"><%- icon('plug') %> Test et</button><button class="btn btn-solid" type="submit">Kaydet</button><button class="btn btn-muted" type="button" data-post="/settings/rcon/reconnect"><%- icon('refresh') %> Yeniden bağlan</button></div>
+  </form>
+</div></div>
+<% } %>
+
+<% if (tab === 'game') { %>
+<div class="card" style="max-width:820px"><div class="card-body">
+  <form data-ajax action="/settings/game">
+    <div class="label">Seviye limitleri</div>
+    <div class="form-grid">
+      <div class="field"><label class="label">Max polis</label><input class="input" name="max_cop" value="<%= s.max_cop %>" inputmode="numeric"><% if (detected.max_cop !== undefined) { %><div class="help">Veritabanı: 0–<%= detected.max_cop %></div><% } %></div>
+      <div class="field"><label class="label">Max medic</label><input class="input" name="max_medic" value="<%= s.max_medic %>" inputmode="numeric"><% if (detected.max_medic !== undefined) { %><div class="help">Veritabanı: 0–<%= detected.max_medic %></div><% } %></div>
+      <div class="field"><label class="label">Max admin</label><input class="input" name="max_admin" value="<%= s.max_admin %>" inputmode="numeric"><% if (detected.max_admin !== undefined) { %><div class="help">Veritabanı: 0–<%= detected.max_admin %></div><% } %></div>
+      <div class="field"><label class="label">Max donator</label><input class="input" name="max_donator" value="<%= s.max_donator %>" inputmode="numeric"><% if (detected.max_donator !== undefined) { %><div class="help">Veritabanı: 0–<%= detected.max_donator %></div><% } %></div>
+    </div>
+    <div class="label mt">Online oyuncu koruması</div>
+    <div class="help mb">Altis Life, oyundaki oyuncunun parasını ve lisanslarını senkronda veritabanına geri yazar. Oyuncu oyundayken yapılan para/lisans değişikliği bu yüzden kaybolur.</div>
+    <div class="form-grid">
+      <div class="field"><label class="label">Davranış</label><select class="select" name="online_mode">
+        <option value="queue" <%= s.online_mode === 'queue' ? 'selected' : '' %>>Sıraya al, oyuncu çıkınca uygula (önerilen)</option>
+        <option value="block" <%= s.online_mode === 'block' ? 'selected' : '' %>>Engelle (oyuncu çıkana kadar izin verme)</option>
+        <option value="off" <%= s.online_mode === 'off' ? 'selected' : '' %>>Kapalı (her zaman hemen yaz)</option>
+      </select></div>
+      <div class="field"><label class="label">Çıkıştan sonra bekleme (dk)</label><input class="input" name="offline_wait" value="<%= s.offline_wait %>" inputmode="numeric"><div class="help">Sunucunun çıkış kaydını yazması için beklenen süre.</div></div>
+    </div>
+    <button class="btn btn-solid" type="submit">Kaydet</button>
+  </form>
+</div></div>
+<% } %>
+
+<% if (tab === 'modules') { %>
+<div class="card" style="max-width:820px"><div class="card-body">
+  <form data-ajax action="/settings/modules">
+    <p class="muted small mb">Kapatılan modül menüden ve yetki listesinden kalkar. Veritabanında tablosu olmayan modüller (ör. borsa) zaten otomatik gizlenir.</p>
+    <div class="perm-grid">
+    <% for (const [k, label] of Object.entries(MODULES)) { %>
+      <label class="toggle"><span class="toggle-text"><%= label %></span><input type="checkbox" name="modules" value="<%= k %>" <%= modules[k] ? 'checked' : '' %>><span class="sw"></span></label>
+    <% } %>
+    </div>
+    <button class="btn btn-solid mt" type="submit">Kaydet</button>
+  </form>
+</div></div>
+<% } %>
+
+<% if (tab === 'gamelog') { %>
+<div class="grid grid-side">
+<div class="card"><div class="card-body">
+  <form data-ajax action="/settings/gamelog">
+    <p class="muted small mb">Panel, oyun veritabanını belirli aralıklarla bir önceki haliyle karşılaştırır ve oyuncuların yaptığı her değişikliği (para, araç, ev, depo, lisans, çete, aranma, envanter) loglar. Giriş/çıkış ve chat RCON'dan gelir. Arma sunucusunda hiçbir dosyaya dokunulmaz.</p>
+    <label class="toggle mb"><span class="toggle-text">Oyun logu açık</span><input type="checkbox" name="enabled" value="1" <%= modules.gamelog ? 'checked' : '' %>><span class="sw"></span></label>
+    <div class="form-grid">
+      <div class="field"><label class="label">Tarama aralığı (saniye)</label><input class="input" name="interval" value="<%= s.gamelog_interval %>" inputmode="numeric"><div class="help">10–600. 30 sn çoğu sunucu için idealdir.</div></div>
+      <div class="field"><label class="label">Logları sakla (gün)</label><input class="input" name="days" value="<%= s.gamelog_days %>" inputmode="numeric"><div class="help">Daha eski kayıtlar otomatik silinir.</div></div>
+      <div class="field"><label class="label">Para alarmı (tek seferde artış ≥)</label><input class="input mono" name="alarm_money" value="<%= fmt.num(s.gamelog_alarm_money) %>" inputmode="numeric"><div class="help">0 = kapalı. Panelden verilen para alarm sayılmaz.</div></div>
+      <div class="field"><label class="label">Transfer eşleştirme alt sınırı</label><input class="input mono" name="transfer_min" value="<%= fmt.num(s.gamelog_transfer_min) %>" inputmode="numeric"><div class="help">Bundan küçük tutarlar "olası havale" diye eşleştirilmez.</div></div>
+    </div>
+    <div class="label mt">Loglanacak kategoriler</div>
+    <div class="perm-grid">
+      <% for (const [k, label] of Object.entries(GAMELOG_CATS)) { %><label class="toggle"><span class="toggle-text"><%= label %></span><input type="checkbox" name="cats" value="<%= k %>" <%= gamelogCats[k] ? 'checked' : '' %>><span class="sw"></span></label><% } %>
+    </div>
+    <div class="label mt">Çoklu hesap kontrolü</div>
+    <label class="toggle"><span class="toggle-text">Aynı IP'den farklı Steam hesabı girince uyar</span><input type="checkbox" name="multi_ip" value="1" <%= s.gamelog_multi_ip !== '0' ? 'checked' : '' %>><span class="sw"></span></label>
+    <div class="field mt"><label class="label">IP beyaz listesi</label><textarea class="input mono" name="ip_whitelist" rows="2" placeholder="ör. 203.0.113.5, 198.51.100.7"><%= s.gamelog_ip_whitelist %></textarea><div class="help">Aynı evden / internet kafeden oynayanlar gibi bilinen ortak IP'ler. Virgül ya da satır ile ayırın. Aynı oyuncu (aynı Steam UID) farklı IP'den girince zaten uyarı yoktur.</div></div>
+    <label class="toggle"><span class="toggle-text">Aynı cihazdan farklı Steam hesabı girince uyar (cihaz kimliği)</span><input type="checkbox" name="device_alarm" value="1" <%= s.device_alarm !== '0' ? 'checked' : '' %>><span class="sw"></span></label>
+    <div class="field mt"><label class="label">Banlı bir hesabın cihazından yeni hesapla girilirse</label>
+      <select class="select" name="device_ban_action">
+        <option value="alarm" <%= s.device_ban_action === 'alarm' ? 'selected' : '' %>>Sadece alarm ver</option>
+        <option value="kick" <%= s.device_ban_action === 'kick' ? 'selected' : '' %>>Alarm ver ve sunucudan at</option>
+        <option value="ban" <%= s.device_ban_action === 'ban' ? 'selected' : '' %>>Alarm ver, aynı süreyle banla ve at</option>
+      </select>
+      <div class="help">Cihaz kimliği görev dosyasındaki modülle gelir (Arma profiline yazılır). Arma profilini silen ya da başka bilgisayardan giren kaçabilir.</div></div>
+    <div class="label mt">Discord bildirimi</div>
+    <div class="field"><input class="input mono" name="discord_webhook" placeholder="<%= s.has_discord_webhook ? '•••••••• kayıtlı (değiştirmek için yeni adres yazın)' : 'https://discord.com/api/webhooks/…' %>" autocomplete="off">
+      <div class="help">Discord'da kanal ayarları &gt; Entegrasyonlar &gt; Webhook oluştur &gt; "Webhook URL'sini kopyala". Alarmlar bu kanala düşer.</div></div>
+    <label class="check mb"><input type="checkbox" name="discord_alarms" value="1" <%= s.discord_alarms === '1' ? 'checked' : '' %>> Alarmları Discord'a gönder</label>
+    <% if (discordError) { %><div class="alert alert-error"><%- icon('alert') %><div>Son Discord gönderimi başarısız: <%= discordError %></div></div><% } %>
+    <div class="row mt">
+      <button class="btn btn-solid" type="submit">Kaydet</button>
+      <button class="btn btn-muted" data-test="/settings/gamelog/discord-test"><%- icon('message') %> Discord'u test et</button>
+      <% if (s.has_discord_webhook) { %><button class="btn btn-red" type="submit" name="clear_webhook" value="1">Webhook'u sil</button><% } %>
+    </div>
+    <div class="test-result"></div>
+  </form>
+</div></div>
+<div class="card"><div class="card-head"><div class="card-title"><%- icon('activity') %> İzleyici durumu</div></div><div class="card-body">
+  <div class="kv" style="grid-template-columns:1fr 1fr">
+    <div><div class="k">Durum</div><div class="v"><%= watch.enabled ? (watch.lastError ? 'Uyarı' : 'Çalışıyor') : 'Kapalı' %></div></div>
+    <div><div class="k">Son tarama</div><div class="v"><%= watch.lastAt ? fmt.ago(watch.lastAt) : '—' %></div></div>
+    <div><div class="k">Süre</div><div class="v"><%= watch.lastAt ? watch.lastMs + ' ms' : '—' %></div></div>
+    <div><div class="k">Son taramada olay</div><div class="v"><%= watch.lastAt ? watch.lastEvents : '—' %></div></div>
+  </div>
+  <div class="label mt">İzlenen kayıtlar</div>
+  <ul class="list-plain small">
+    <% const TR = { players: 'Oyuncu', vehicles: 'Araç', houses: 'Ev', containers: 'Ev deposu', gangs: 'Çete', wanted: 'Aranma', borsa: 'Borsa ürünü' }; %>
+    <% for (const [k, n] of Object.entries(watch.tracked)) { %><li><%= TR[k] || k %>: <b class="mono"><%= fmt.num(n) %></b></li><% } %>
+    <% if (!Object.keys(watch.tracked).length) { %><li class="muted">Henüz tarama yapılmadı.</li><% } %>
+  </ul>
+  <div class="label mt">Sunucu log modülü</div>
+  <div class="small"><% if (watch.serverLogAt) { %><span class="dot on"></span> Bağlı — son satır <%= fmt.ago(watch.serverLogAt) %> (bu oturumda <%= fmt.num(watch.serverLines || 0) %> satır)<% } else { %><span class="dot"></span> <span class="muted">Henüz satır gelmedi. Kurulumu README'de "Sunucu log modülü" bölümünde.</span><% } %></div>
+  <% if (watch.lastError) { %><div class="alert alert-error mt"><%- icon('alert') %><div class="small"><%= watch.lastError %></div></div><% } %>
+  <button class="btn btn-gold btn-block mt" data-post="/gamelog/scan"><%- icon('refresh') %> Şimdi tara</button>
+</div></div>
+</div>
+<% } %>
+
+<% if (tab === 'backups') { %>
+<div class="grid grid-2">
+<div class="card"><div class="card-head"><div class="card-title"><%- icon('database') %> Veritabanı yedeği</div><% if (can('backup.manage')) { %><button class="btn btn-sm btn-gold" data-post="/backups/create"><%- icon('download') %> Şimdi yedek al</button><% } %></div>
+  <div class="card-body">
+    <p class="muted small mb">Bütün oyun ve panel tabloları sıkıştırılmış .sql dosyasına yazılır. Dosyalar panel sunucusunda <span class="mono">config/backups</span> klasöründe durur.</p>
+    <% if (sched.lastBackup) { %><div class="small mb">Son yedek: <%= sched.lastBackup.ok ? sched.lastBackup.name : 'BAŞARISIZ — ' + sched.lastBackup.error %> (<%= fmt.ago(sched.lastBackup.at) %>, <%= sched.lastBackup.reason %>)</div><% } %>
+    <% if (!backups.length) { %><div class="empty">Henüz yedek yok.</div><% } else { %>
+    <ul class="list-plain">
+      <% backups.forEach(b => { %><li data-row class="row-between"><span class="mono small"><%= b.name %> <span class="faint">· <%= (b.size / 1048576).toFixed(1) %> MB · <%= fmt.ago(b.at) %></span></span><% if (can('backup.manage')) { %><span class="row"><a class="btn btn-sm btn-muted" href="/backups/<%= b.name %>"><%- icon('download') %> İndir</a><button class="btn btn-sm btn-red" data-post="/backups/<%= b.name %>/delete" data-confirm="Yedek silinsin mi?"><%- icon('trash') %></button></span><% } %></li><% }) %>
+    </ul><% } %>
+    <div class="help mt">Geri yükleme (sunucuda): <span class="mono">gunzip &lt; DOSYA.sql.gz | mysql -u KULLANICI -p VERITABANI</span> — önce sunucuyu kapat.</div>
+  </div></div>
+<div class="card"><div class="card-head"><div class="card-title"><%- icon('clock') %> Oyuncu sürümleri (geri alma)</div><% if (can('players.rollback') || can('backup.manage')) { %><button class="btn btn-sm btn-gold" data-post="/snapshots/create">Şimdi sürüm al</button><% } %></div>
+  <div class="card-body">
+    <p class="muted small mb">Her oyuncunun parası, envanteri, lisansları, seviyeleri ve araçları saklanır. Oyuncu değişmediyse yeni sürüm yazılmaz. Oyuncu sayfasındaki "Geri al" kartı bu sürümleri kullanır.</p>
+    <% if (historyInfo) { %><div class="kv mb" style="grid-template-columns:1fr 1fr">
+      <div><div class="k">Sürüm sayısı</div><div class="v"><%= fmt.num(historyInfo.n) %></div></div>
+      <div><div class="k">Oyuncu</div><div class="v"><%= fmt.num(historyInfo.p) %></div></div>
+      <div><div class="k">En eski</div><div class="v small"><%= fmt.date(historyInfo.first) %></div></div>
+      <div><div class="k">Kapladığı yer</div><div class="v small"><%= (Number(historyInfo.size) / 1048576).toFixed(1) %> MB</div></div>
+    </div><% } %>
+    <% if (sched.lastSnapshot) { %><div class="small">Son sürüm alma: <%= sched.lastSnapshot.ok ? sched.lastSnapshot.saved + ' değişen oyuncu' : 'BAŞARISIZ — ' + sched.lastSnapshot.error %> (<%= fmt.ago(sched.lastSnapshot.at) %>)</div><% } %>
+  </div></div>
+</div>
+<div class="card" style="max-width:820px"><div class="card-body">
+  <form data-ajax action="/settings/backups">
+    <label class="check mb"><input type="checkbox" name="backup_enabled" value="1" <%= s.backup_enabled === '1' ? 'checked' : '' %>> Her gün otomatik veritabanı yedeği al</label>
+    <div class="form-grid">
+      <div class="field"><label class="label">Yedek saati (0–23)</label><input class="input" name="backup_hour" value="<%= s.backup_hour %>" inputmode="numeric"></div>
+      <div class="field"><label class="label">Saklanacak yedek sayısı</label><input class="input" name="backup_keep" value="<%= s.backup_keep %>" inputmode="numeric"></div>
+      <div class="field"><label class="label">Oyuncu sürümü saati (0–23)</label><input class="input" name="snapshot_hour" value="<%= s.snapshot_hour %>" inputmode="numeric"></div>
+      <div class="field"><label class="label">Sürümleri sakla (gün)</label><input class="input" name="snapshot_days" value="<%= s.snapshot_days %>" inputmode="numeric"><div class="help">Her oyuncunun en son sürümü her zaman kalır.</div></div>
+    </div>
+    <div class="help mb">Saatler panel sunucusunun saatine göredir. Restart saatinden hemen sonrası iyi bir seçimdir.</div>
+    <button class="btn btn-solid" type="submit">Kaydet</button>
+  </form>
+</div></div>
+<% } %>
+
+<% if (tab === 'steam') { %>
+<div class="card" style="max-width:820px"><div class="card-body">
+  <p class="muted small mb">Steam ile giriş için anahtar <b>gerekmez</b>. Web API anahtarı sadece yetkililerin Steam adı ve avatarını göstermek için kullanılır. Anahtarı <a href="https://steamcommunity.com/dev/apikey" target="_blank" rel="noopener noreferrer">steamcommunity.com/dev/apikey</a> adresinden alabilirsin.</p>
+  <form data-ajax action="/settings/steam">
+    <div class="field"><label class="label">Steam Web API anahtarı</label><input class="input mono" name="steam_api_key" placeholder="<%= s.has_steam_api_key ? '•••••••• kayıtlı (değiştirmek için yazın)' : '32 karakter' %>" autocomplete="off"></div>
+    <div class="row"><button class="btn btn-solid" type="submit">Kaydet</button><% if (s.has_steam_api_key) { %><button class="btn btn-red" type="submit" name="clear" value="1">Anahtarı sil</button><% } %></div>
+  </form>
+</div></div>
+<% } %>
+
+<% if (tab === 'api') { %>
+<div class="card" style="max-width:820px"><div class="card-body">
+  <p class="muted small mb">Discord botu, web sitesi vb. için salt okunur JSON API. Anahtarı kimseyle paylaşma.</p>
+  <form data-ajax action="/settings/api" class="mb">
+    <label class="check"><input type="checkbox" name="api_enabled" value="1" <%= s.api_enabled === '1' ? 'checked' : '' %>> API açık</label>
+    <button class="btn btn-solid btn-sm" type="submit" style="margin-left:10px">Kaydet</button>
+  </form>
+  <div class="label">API anahtarı</div>
+  <div class="row"><div class="code-box" style="flex:1"><span class="copy" data-copy="<%= s.api_key %>"><%= s.api_key %></span></div><button class="btn btn-muted" data-post="/settings/api/regenerate" data-confirm="Yeni anahtar oluşturulsun mu? Eski anahtar çalışmaz.">Yenile</button></div>
+  <div class="label mt">Uç noktalar</div>
+  <ul class="list-plain small mono">
+    <li>GET /api/v1/status — sunucu durumu + online oyuncular</li>
+    <li>GET /api/v1/stats — oyuncu, araç, çete, ev, toplam para</li>
+    <li>GET /api/v1/player/&lt;steam64&gt; — oyuncu bilgisi</li>
+    <li>GET /api/v1/richlist?limit=10 — en zenginler</li>
+    <li>GET /api/v1/wanted — arananlar</li>
+    <li>GET /api/v1/gangs — çeteler</li>
+    <li>GET /api/v1/staff-roles — polis / medic / admin sayıları</li>
+  </ul>
+  <div class="help">Anahtar başlıkta gönderilir: <span class="mono">Authorization: Bearer ANAHTAR</span> (veya <span class="mono">?key=ANAHTAR</span>).</div>
+</div></div>
+<% } %>
+
+<% if (tab === 'db') { %>
+<div class="card" style="max-width:820px"><div class="card-head"><div class="card-title"><%- icon('database') %> Altis Life veritabanı</div></div><div class="card-body">
+  <% if (!isSuper) { %><div class="alert alert-warn"><%- icon('lock') %><div>Veritabanı bağlantısını sadece süper admin değiştirebilir.</div></div><% } %>
+  <form data-ajax action="/settings/db" data-confirm="Panel yeni veritabanına geçsin mi?">
+    <div class="form-grid">
+      <div class="field"><label class="label">Sunucu</label><input class="input" name="host" value="<%= dbInfo.host %>" <%= isSuper ? '' : 'disabled' %>></div>
+      <div class="field"><label class="label">Port</label><input class="input" name="port" value="<%= dbInfo.port %>" <%= isSuper ? '' : 'disabled' %>></div>
+      <div class="field"><label class="label">Kullanıcı</label><input class="input" name="user" value="<%= dbInfo.user %>" <%= isSuper ? '' : 'disabled' %> autocomplete="off"></div>
+      <div class="field"><label class="label">Şifre</label><input class="input" type="password" name="password" placeholder="•••••••• (değiştirmek için yazın)" <%= isSuper ? '' : 'disabled' %> autocomplete="new-password"></div>
+      <div class="field"><label class="label">Veritabanı</label><input class="input" name="database" value="<%= dbInfo.database %>" <%= isSuper ? '' : 'disabled' %>></div>
+    </div>
+    <div class="test-result"></div>
+    <% if (isSuper) { %><div class="row"><button class="btn btn-muted" data-test="/settings/db/test"><%- icon('plug') %> Test et</button><button class="btn btn-solid" type="submit">Kaydet ve geçiş yap</button></div><% } %>
+  </form>
+</div></div>
+<% if (legacyInfo && isSuper) { %>
+<div class="card" style="max-width:820px"><div class="card-head"><div class="card-title">Eski PHP panelinden veri aktar</div></div><div class="card-body">
+  <p class="small mb">Bulunan: <%= Object.entries(legacyInfo).map(([k, v]) => v + ' ' + ({ staff: 'personel', logs: 'log', notes: 'not', reimbursements: 'tazminat', protected: 'whitelist' }[k])).join(', ') %>.</p>
+  <button class="btn btn-gold" data-post="/settings/legacy-import" data-confirm="Eski panel verileri aktarılsın mı? (Sadece bir kez yapılır.)">Aktar</button>
+</div></div>
+<% } %>
+<% } %>
+
+<% if (tab === 'system') { %>
+<div class="grid grid-2">
+  <div class="card"><div class="card-head"><div class="card-title"><%- icon('chart') %> Sistem</div></div><div class="card-body"><div class="kv">
+    <div><div class="k">Panel sürümü</div><div class="v"><%= system.version %></div></div>
+    <div><div class="k">Node.js</div><div class="v"><%= system.node %></div></div>
+    <div><div class="k">MySQL</div><div class="v"><%= system.dbVersion %></div></div>
+    <div><div class="k">Çalışma süresi</div><div class="v"><%= Math.floor(system.uptime / 3600) %> sa <%= Math.floor(system.uptime % 3600 / 60) %> dk</div></div>
+  </div></div></div>
+  <div class="card"><div class="card-head"><div class="card-title"><%- icon('database') %> Algılanan Altis Life yapısı</div></div><div class="card-body">
+    <div class="mb"><% system.tables.forEach(t => { %><span class="badge <%= t.ok ? 'b-green' : 'b-muted' %>" style="margin:2px"><%= t.t %></span><% }) %></div>
+    <ul class="list-plain small">
+      <li>Oyuncu kimlik kolonu: <span class="mono gold"><%= system.pidCol %></span></li>
+      <li>Donator kolonu: <span class="mono gold"><%= system.donatorCol || 'yok' %></span></li>
+      <li>Lisans kolonları: <span class="mono gold"><%= system.licenseCols.join(', ') || 'yok' %></span></li>
+    </ul>
+  </div></div>
+</div>
+<% } %>
+<%- include('../partials/foot') %>

@@ -1,0 +1,34 @@
+<%- include('../partials/head') %>
+<div class="page-head">
+  <div><div class="page-title"><%= s.name %></div><div class="page-sub"><a class="muted" href="/staff">← Personel</a> · <span class="mono"><%= s.steamid %></span></div></div>
+  <div class="page-actions"><% if (!isMe && !readOnly) { %><button class="btn btn-red" data-post="/staff/<%= s.id %>/delete" data-confirm="<%= s.name %> personelden silinsin mi?"><%- icon('trash') %> Sil</button><% } %></div>
+</div>
+<% if (readOnly) { %><div class="alert alert-warn"><%- icon('lock') %><div>Bu kişi süper admin; yetkilerini sadece süper admin değiştirebilir.</div></div><% } %>
+<% if (myPerms) { %><div class="alert alert-info"><%- icon('alert') %><div>Sadece kendinde olan yetkileri verip alabilirsin; sende olmayanlar kilitli görünür.</div></div><% } %>
+<form data-ajax action="/staff/<%= s.id %>" id="perm-form">
+  <div class="card"><div class="card-head"><div class="card-title"><%- icon('user') %> Bilgiler</div></div><div class="card-body">
+    <div class="form-grid">
+      <div class="field"><label class="label">Görünen isim</label><input class="input" name="name" value="<%= s.name %>" maxlength="64" <%= readOnly ? 'disabled' : '' %>></div>
+      <div class="field"><label class="label">Not (rütbe vb.)</label><input class="input" name="note" value="<%= s.note %>" maxlength="255" <%= readOnly ? 'disabled' : '' %>></div>
+      <div class="field"><label class="label">Durum</label><select class="select" name="active" <%= readOnly || isMe ? 'disabled' : '' %>><option value="1" <%= s.active ? 'selected' : '' %>>Aktif</option><option value="0" <%= s.active ? '' : 'selected' %>>Askıya al (giriş yapamaz)</option></select></div>
+      <% if (me.is_super) { %><div class="field"><label class="label">Süper admin</label><select class="select" name="is_super"><option value="0" <%= s.is_super ? '' : 'selected' %>>Hayır</option><option value="1" <%= s.is_super ? 'selected' : '' %>>Evet — bütün yetkiler + personel/ayar yönetimi</option></select></div><% } %>
+    </div>
+  </div></div>
+  <div class="card"><div class="card-head"><div class="card-title"><%- icon('shield') %> Yetkiler</div>
+    <% if (!readOnly) { %><div class="row"><button class="btn btn-sm btn-muted" data-check-all="perm-form" data-state="1">Tümünü seç</button><button class="btn btn-sm btn-muted" data-check-all="perm-form" data-state="0">Tümünü kaldır</button></div><% } %>
+  </div><div class="card-body">
+    <% if (s.is_super) { %><div class="alert alert-warn"><%- icon('alert') %><div>Süper admin olduğu için aşağıdaki seçimlerden bağımsız olarak <b>bütün yetkilere</b> sahip.</div></div><% } %>
+    <% groups.forEach(g => { %>
+    <div class="perm-group">
+      <div class="perm-group-title"><%= g.label %></div>
+      <div class="perm-grid">
+      <% g.perms.forEach(p => { const locked = readOnly || (myPerms && !myPerms.has(p.key)); %>
+        <label class="toggle"><span><span class="toggle-text"><%= p.label %></span><br><span class="toggle-sub"><%= p.key %></span></span><input type="checkbox" name="perms" value="<%= p.key %>" <%= perms.has(p.key) ? 'checked' : '' %> <%= locked ? 'disabled' : '' %>><span class="sw"></span></label>
+      <% }) %>
+      </div>
+    </div>
+    <% }) %>
+  </div></div>
+  <% if (!readOnly) { %><button class="btn btn-solid btn-lg" type="submit"><%- icon('check') %> Kaydet</button><% } %>
+</form>
+<%- include('../partials/foot') %>

@@ -1,0 +1,62 @@
+<%- include('../partials/head') %>
+<div class="page-head">
+  <div><div class="page-title">Oyun Logu</div><div class="page-sub">Oyuncuların sunucuda yaptıkları — veritabanı ve RCON'dan otomatik</div></div>
+  <div class="page-actions">
+    <span class="tb-status" title="Değişiklik izleyici"><span class="dot <%= status.enabled ? (status.lastError ? 'warn' : 'on') : 'off' %>"></span> <%= status.enabled ? (status.lastAt ? 'Son tarama ' + fmt.ago(status.lastAt) : 'İlk tarama bekleniyor') : 'İzleme kapalı' %></span>
+    <% if (can('settings.manage')) { %><button class="btn btn-muted" data-post="/gamelog/scan"><%- icon('refresh') %> Şimdi tara</button><% } %>
+    <% if (can('gamelog.money')) { %><a class="btn btn-gold" href="/economy"><%- icon('wallet') %> Ekonomi</a><% } %>
+    <% if (can('gamelog.export')) { %><a class="btn btn-muted" href="/gamelog.csv<%= qs({ page: '' }) === '?' ? '' : qs({ page: '' }) %>"><%- icon('download') %> CSV</a><% } %>
+  </div>
+</div>
+
+<% if (!status.enabled) { %><div class="alert alert-warn"><%- icon('alert') %><div>Oyun logu kapalı. <% if (can('settings.manage')) { %><a href="/settings?tab=gamelog">Ayarlar &gt; Oyun Logu</a> bölümünden açabilirsin.<% } %></div></div><% } %>
+
+<div class="tabs">
+  <a class="tab <%= !f.cat ? 'active' : '' %>" href="<%= qs({ cat: '', page: '' }) %>">Tümü</a>
+  <a class="tab <%= f.cat === 'alarm' ? 'active' : '' %>" href="<%= qs({ cat: 'alarm', page: '' }) %>"><%- icon('bell') %> Alarmlar<% if (alarmCount) { %> <span class="badge b-red"><%= alarmCount %></span><% } %></a>
+  <% allowed.forEach(c => { %><a class="tab <%= f.cat === c ? 'active' : '' %>" href="<%= qs({ cat: c, page: '' }) %>"><%= CATS[c] %><% if (!cats[c]) { %> <span class="faint tiny">(kapalı)</span><% } %></a><% }) %>
+</div>
+
+<form class="searchbar" method="get" action="/gamelog">
+  <% if (f.cat) { %><input type="hidden" name="cat" value="<%= f.cat %>"><% } %>
+  <input class="input" name="q" value="<%= f.q %>" placeholder="Oyuncu adı veya Steam64" style="max-width:220px">
+  <input class="input" name="text" value="<%= f.text %>" placeholder="Olayda ara (ör. Esrar, Hunter)" style="max-width:220px">
+  <input class="input" type="date" name="from" value="<%= f.from %>" title="Başlangıç" style="max-width:160px">
+  <input class="input" type="date" name="to" value="<%= f.to %>" title="Bitiş" style="max-width:160px">
+  <% if (can('gamelog.money')) { %><input class="input mono" name="min" value="<%= f.min || '' %>" placeholder="Min. tutar" inputmode="numeric" style="max-width:130px"><% } %>
+  <button class="btn btn-gold" type="submit"><%- icon('search') %> Filtrele</button>
+  <% if (f.q || f.text || f.from || f.to || f.min) { %><a class="btn btn-muted" href="/gamelog<%= f.cat ? '?cat=' + f.cat : '' %>">Temizle</a><% } %>
+</form>
+
+<div class="card"><div class="table-wrap"><table class="t gl">
+  <thead><tr><th>Zaman</th><th>Tür</th><th>Oyuncu</th><th>Olay</th><th class="right">Tutar</th></tr></thead>
+  <tbody>
+  <% if (!rows.length) { %><tr><td colspan="5" class="empty"><%= status.lastAt ? 'Bu filtreye uyan kayıt yok.' : 'Henüz kayıt yok. İzleyici ilk taramada veritabanının mevcut halini kaydeder; bundan sonraki her değişiklik burada görünür.' %></td></tr><% } %>
+  <% rows.forEach(r => { %>
+  <tr class="<%= r.flag ? 'gl-alarm' : '' %>">
+    <td class="small muted nowrap" title="<%= r.created_at %>"><%= fmt.date(r.created_at) %><div class="tiny faint"><%= fmt.agoSec(r.age) %></div></td>
+    <td><span class="badge <%= CAT_STYLE[r.cat] || 'b-muted' %>"><%= CATS[r.cat] || r.cat %></span></td>
+    <td class="small">
+      <% if (r.pid) { %><%- include('../partials/player-link', { pid: r.pid, name: r.name || r.pid }) %><% } else { %><span class="gold"><%= r.name || '—' %></span><% } %>
+      <% if (r.tpid || r.tname) { %><div class="tiny muted">→ <% if (r.tpid) { %><%- include('../partials/player-link', { pid: r.tpid, name: r.tname || r.tpid }) %><% } else { %><%= r.tname %><% } %></div><% } %>
+    </td>
+    <td class="small gl-text">
+      <% if (r.flag) { %><span class="badge b-red" title="<%= r.reason %>"><%- icon('bell') %> <%= r.reason || 'Alarm' %></span> <% } %>
+      <%= r.text %>
+      <% if (r.by_panel) { %> <span class="badge b-blue" title="Bu değişiklik panelden yapıldı">panelden: <%= r.by_panel %></span><% } %>
+      <% if (r.admin) { %> <span class="badge b-purple">admin</span><% } %>
+      <% if (r.srv) { %> <span class="tiny faint" title="Arma sunucusunun kendi log kaydı">· sunucu logu</span><% } %>
+      <% if (r.ip) { %> <span class="mono tiny faint">IP <%= r.ip %></span><% } %>
+    </td>
+    <td class="right mono nowrap <%= r.srv ? 'gold' : (r.amount > 0 ? 'green' : (r.amount < 0 ? 'red' : 'muted')) %>"><%= r.amount === null || !can('gamelog.money') ? '' : (r.srv ? '' : (r.amount > 0 ? '+' : r.amount < 0 ? '−' : '')) + fmt.num(Math.abs(r.amount)) %></td>
+  </tr>
+  <% }) %>
+  </tbody>
+</table></div></div>
+<div class="pager">
+  <% if (page > 1) { %><a href="<%= qs({ page: page - 1 }) %>">&laquo; Daha yeni</a><% } else { %><span class="dis">&laquo; Daha yeni</span><% } %>
+  <span class="cur"><%= page %></span>
+  <% if (hasNext) { %><a href="<%= qs({ page: page + 1 }) %>">Daha eski &raquo;</a><% } else { %><span class="dis">Daha eski &raquo;</span><% } %>
+</div>
+<p class="help mt">Altis Life oyuncuyu veritabanına belirli aralıklarla (otomatik kayıt, çıkış) yazar. Bu yüzden para ve envanterde iki kayıt arasındaki <b>net değişim</b> görünür. "Olası havale" satırları, bir oyuncudan çıkıp başka birine giren eşit tutarlardan çıkarılan tahminlerdir.</p>
+<%- include('../partials/foot') %>

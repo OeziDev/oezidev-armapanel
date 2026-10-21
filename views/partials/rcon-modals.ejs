@@ -1,0 +1,59 @@
+<% if (can('rcon.message')) { %>
+<div class="modal-bg" id="modal-msg"><div class="modal">
+  <button class="modal-close" data-modal-close><%- icon('x') %></button>
+  <div class="modal-title">Oyuncuya mesaj</div>
+  <p class="muted small mb">Alıcı: <b class="gold" data-fill="name"></b></p>
+  <form data-ajax action="/live/say" data-reset>
+    <input type="hidden" name="slot"><input type="hidden" name="guid">
+    <label class="label">Mesaj</label>
+    <input class="input" name="message" maxlength="200" required autocomplete="off">
+    <div class="modal-actions"><button class="btn btn-muted" data-modal-close type="button">İptal</button><button class="btn btn-blue" type="submit"><%- icon('message') %> Gönder</button></div>
+  </form>
+</div></div>
+<div class="modal-bg" id="modal-global"><div class="modal">
+  <button class="modal-close" data-modal-close><%- icon('x') %></button>
+  <div class="modal-title">Herkese mesaj</div>
+  <form data-ajax action="/live/say" data-reset>
+    <input type="hidden" name="slot" value="-1">
+    <label class="label">Mesaj (bütün oyunculara gider)</label>
+    <input class="input" name="message" maxlength="200" required autocomplete="off">
+    <div class="modal-actions"><button class="btn btn-muted" data-modal-close type="button">İptal</button><button class="btn btn-blue" type="submit"><%- icon('message') %> Gönder</button></div>
+  </form>
+</div></div>
+<% } %>
+<% if (can('rcon.kick')) { %>
+<div class="modal-bg" id="modal-kick"><div class="modal">
+  <button class="modal-close" data-modal-close><%- icon('x') %></button>
+  <div class="modal-title">Kick</div>
+  <p class="muted small mb">Oyuncu: <b class="gold" data-fill="name"></b></p>
+  <form data-ajax action="/live/kick" data-reset>
+    <input type="hidden" name="slot"><input type="hidden" name="guid">
+    <label class="label">Sebep (oyuncuya gösterilir)</label>
+    <input class="input" name="reason" maxlength="120" placeholder="ör. Kurallara uymama" autocomplete="off">
+    <div class="modal-actions"><button class="btn btn-muted" data-modal-close type="button">İptal</button><button class="btn btn-orange" type="submit">Kick at</button></div>
+  </form>
+</div></div>
+<% } %>
+<% if (can('rcon.ban')) { %>
+<div class="modal-bg" id="modal-ban"><div class="modal">
+  <button class="modal-close" data-modal-close><%- icon('x') %></button>
+  <div class="modal-title">BattlEye ban</div>
+  <p class="muted small mb">Oyuncu: <b class="gold" data-fill="name"></b> — oyuncu online ise hemen sunucudan atılır.</p>
+  <form data-ajax action="/live/ban" data-reset data-onsuccess="reload-bans">
+    <input type="hidden" name="slot"><input type="hidden" name="guid"><input type="hidden" name="steamid"><input type="hidden" name="name">
+    <label class="label">Süre</label>
+    <div class="preset-row">
+      <button class="btn btn-sm btn-muted" data-minutes="60">1 saat</button>
+      <button class="btn btn-sm btn-muted" data-minutes="1440">1 gün</button>
+      <button class="btn btn-sm btn-muted" data-minutes="4320">3 gün</button>
+      <button class="btn btn-sm btn-muted" data-minutes="10080">1 hafta</button>
+      <button class="btn btn-sm btn-muted" data-minutes="43200">30 gün</button>
+      <button class="btn btn-sm btn-gold" data-minutes="0">Kalıcı</button>
+    </div>
+    <div class="row"><input class="input" name="minutes" value="0" inputmode="numeric" style="max-width:140px"><span class="muted small">dakika (0 = kalıcı)</span></div>
+    <label class="label mt">Sebep</label>
+    <input class="input" name="reason" maxlength="120" required autocomplete="off">
+    <div class="modal-actions"><button class="btn btn-muted" data-modal-close type="button">İptal</button><button class="btn btn-red" type="submit"><%- icon('ban') %> Banla</button></div>
+  </form>
+</div></div>
+<% } %>

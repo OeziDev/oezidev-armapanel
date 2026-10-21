@@ -1,0 +1,35 @@
+<%- include('../partials/head') %>
+<div class="page-head">
+  <div><div class="page-title">Koruma Listesi</div><div class="page-sub">Bu listedekilere panelden kick / ban atılamaz</div></div>
+  <div class="page-actions"><button class="btn btn-gold" data-modal-open="modal-prot"><%- icon('plus') %> Ekle</button></div>
+</div>
+<div class="alert alert-info"><%- icon('shield') %><div>Eski paneldeki "Whitelist"in karşılığıdır: sunucu sahipleri, üst yetkililer gibi yanlışlıkla kick/ban atılmaması gereken kişiler için. Oyunun kendi whitelist'i değildir.</div></div>
+<div class="card"><div class="table-wrap"><table class="t">
+  <thead><tr><th>İsim</th><th>Steam64 ID</th><th>BE GUID</th><th>Not</th><th>Ekleyen</th><th>Tarih</th><th></th></tr></thead>
+  <tbody>
+  <% if (!rows.length) { %><tr><td colspan="7" class="empty">Liste boş.</td></tr><% } %>
+  <% rows.forEach(r => { %>
+  <tr data-row>
+    <td><%- include('../partials/player-link', { pid: r.steamid, name: r.name || r.steamid || '—' }) %></td>
+    <td class="mono small"><%= r.steamid || '—' %></td>
+    <td class="mono tiny"><span class="copy" data-copy="<%= r.guid %>"><%= r.guid %></span></td>
+    <td class="small"><%= r.note %></td>
+    <td class="small gold"><%= r.created_by %></td>
+    <td class="small muted nowrap"><%= fmt.date(r.created_at) %></td>
+    <td class="actions"><button class="btn btn-sm btn-red" data-post="/protected/<%= r.id %>/delete" data-confirm="Listeden çıkarılsın mı?">Çıkar</button></td>
+  </tr>
+  <% }) %>
+  </tbody>
+</table></div></div>
+<div class="modal-bg" id="modal-prot"><div class="modal">
+  <button class="modal-close" data-modal-close><%- icon('x') %></button>
+  <div class="modal-title">Koruma listesine ekle</div>
+  <form data-ajax action="/protected">
+    <div class="field" style="position:relative"><label class="label">Oyuncu ara</label><input class="input" data-player-search data-target="pr-id" data-name-target="pr-name" placeholder="İsim yazın" autocomplete="off"></div>
+    <div class="field"><label class="label">Steam64 ID veya BE GUID</label><input class="input mono" name="id" id="pr-id" required></div>
+    <div class="field"><label class="label">İsim</label><input class="input" name="name" id="pr-name" maxlength="64"></div>
+    <div class="field"><label class="label">Not</label><input class="input" name="note" maxlength="255"></div>
+    <div class="modal-actions"><button class="btn btn-muted" data-modal-close type="button">İptal</button><button class="btn btn-gold" type="submit">Ekle</button></div>
+  </form>
+</div></div>
+<%- include('../partials/foot') %>

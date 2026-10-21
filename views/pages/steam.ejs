@@ -1,0 +1,25 @@
+<%- include('../partials/head') %>
+<div class="page-head"><div><div class="page-title">Steam / GUID</div><div class="page-sub">Steam64 ID ↔ BattlEye GUID — <%= fmt.num(total) %> oyuncu</div></div></div>
+<form class="searchbar" method="get" action="/steam">
+  <input class="input" name="q" value="<%= q %>" placeholder="İsim, takma ad, Steam64 ID veya BattlEye GUID…" style="max-width:420px">
+  <button class="btn btn-gold" type="submit"><%- icon('search') %> Ara</button>
+  <% if (q) { %><a class="btn btn-muted" href="/steam">Temizle</a><% } %>
+</form>
+<% if (guidHit === false) { %><div class="alert alert-warn"><%- icon('alert') %><div>Bu GUID veritabanındaki hiçbir oyuncuyla eşleşmedi.</div></div><% } %>
+<div class="card"><div class="table-wrap"><table class="t">
+  <thead><tr><th>İsim</th><th>Diğer isimleri</th><th>Steam64 ID</th><th>BattlEye GUID</th><th></th></tr></thead>
+  <tbody>
+  <% if (!rows.length) { %><tr><td colspan="5" class="empty">Sonuç yok.</td></tr><% } %>
+  <% rows.forEach(r => { %>
+  <tr>
+    <td><%- include('../partials/player-link', { pid: r.pid, name: r.name }) %></td>
+    <td class="small muted"><%= r.aliasList.slice(0, 4).join(', ') %></td>
+    <td class="mono small"><span class="copy" data-copy="<%= r.pid %>"><%= r.pid %></span></td>
+    <td class="mono tiny"><span class="copy" data-copy="<%= r.guid %>"><%= r.guid || '—' %></span></td>
+    <td class="actions"><a class="btn btn-sm btn-muted" href="https://steamcommunity.com/profiles/<%= r.pid %>" target="_blank" rel="noopener noreferrer">Steam <%- icon('external') %></a></td>
+  </tr>
+  <% }) %>
+  </tbody>
+</table></div></div>
+<%- include('../partials/pager') %>
+<%- include('../partials/foot') %>

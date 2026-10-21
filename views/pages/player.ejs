@@ -1,0 +1,384 @@
+<%- include('../partials/head') %>
+<% const setUrl = '/players/' + pid + '/set';
+   const level = (key, cls, label) => Number(p[key]) > 0 ? `<span class="badge ${cls}">${label} ${Number(p[key])}</span>` : '';
+   const anyEdit = Object.values(fields).some(f => can(f.perm));
+   const statusTxt = { online: 'Online', leaving: 'Az önce çıktı', offline: 'Çevrimdışı', unknown: '' }[status]; %>
+<div class="page-head">
+  <div><div class="page-title">Oyuncu</div><div class="page-sub"><a href="/players" class="muted">← Oyuncu listesi</a></div></div>
+  <div class="page-actions">
+    <% if (online && can('rcon.message')) { %><button class="btn btn-blue" data-player-action="msg" data-slot="<%= online.slot %>" data-guid="<%= online.guid %>" data-name="<%= online.name %>"><%- icon('message') %> Mesaj</button><% } %>
+    <% if (online && can('rcon.kick') && !extra.protected) { %><button class="btn btn-orange" data-player-action="kick" data-slot="<%= online.slot %>" data-guid="<%= online.guid %>" data-name="<%= online.name %>">Kick</button><% } %>
+    <% if (can('rcon.ban') && rconOn && !extra.protected) { %><button class="btn btn-red" data-player-action="ban" data-slot="<%= online ? online.slot : '' %>" data-guid="<%= guid %>" data-pid="<%= pid %>" data-name="<%= p.name %>"><%- icon('ban') %> BattlEye ban</button><% } %>
+    <% if (can('bans.edit') && mod('bans')) { %><a class="btn btn-red" href="/bans?tab=active&pid=<%= pid %>&name=<%= encodeURIComponent(p.name) %>"><%- icon('ban') %> Ban at</a><% } %>
+    <% if (can('players.gear_edit')) { %>
+<datalist id="dl-items"><% sug.virtual.forEach(x => { %><option value="<%= x %>">sanal eşya</option><% }) %><% sug.items.forEach(x => { %><option value="<%= x %>"></option><% }) %></datalist>
+<div class="modal-bg" id="modal-gear-add"><div class="modal">
+  <button class="modal-close" data-modal-close><%- icon('x') %></button>
+  <div class="modal-title">Eşya ver — <%= p.name %></div>
+  <form data-ajax action="/players/<%= pid %>/gear-add">
+    <input type="hidden" name="column">
+    <p class="muted small mb" data-fill="gear-add-where"></p>
+    <div class="field"><label class="label">Eşya (sınıf adı)</label><input class="input mono" name="item" list="dl-items" placeholder="ör. redgull, FirstAidKit, 30Rnd_65x39_caseless_mag" required autocomplete="off"><div class="help">Listede sunucunda geçen eşyalar var; listede olmayan bir sınıf adını da yazabilirsin.</div></div>
+    <div class="form-grid">
+      <div class="field"><label class="label">Adet</label><input class="input mono" name="count" value="1" inputmode="numeric"></div>
+      <div class="field"><label class="label">Nereye</label><select class="select" name="target"><option value="auto">Otomatik (çanta → yelek → üniforma)</option><option value="virtual">Sanal envanter (Y menüsü)</option><option value="backpack">Çanta</option><option value="vest">Yelek</option><option value="uniform">Üniforma</option></select></div>
+    </div>
+    <div class="help">Sanal eşyalar (redgull, kazma, elma…) "Sanal envanter"e gider. Çantada yer yoksa oyun fazlasını düşürebilir.</div>
+    <div class="modal-actions"><button class="btn btn-muted" type="button" data-modal-close>İptal</button><button class="btn btn-green" type="submit"><%- icon('plus') %> Ver</button></div>
+  </form>
+</div></div>
+<% } %>
+
+<% if (can('vehicles.edit') && extra.vehicles) { %>
+<datalist id="dl-veh"><% sug.vehicles.forEach(v => { %><option value="<%= v.classname %>"><%= v.type %> · <%= v.side %></option><% }) %></datalist>
+<div class="modal-bg" id="modal-veh-give"><div class="modal">
+  <button class="modal-close" data-modal-close><%- icon('x') %></button>
+  <div class="modal-title">Araç ver — <%= p.name %></div>
+  <form data-ajax action="/players/<%= pid %>/vehicles">
+    <div class="field"><label class="label">Araç (sınıf adı)</label><input class="input mono" name="classname" list="dl-veh" required autocomplete="off" placeholder="ör. C_Offroad_01_F"></div>
+    <div class="form-grid">
+      <div class="field"><label class="label">Taraf</label><select class="select" name="side"><option value="civ">Sivil</option><option value="cop">Polis</option><option value="med">Medic</option></select></div>
+      <div class="field"><label class="label">Tür</label><select class="select" name="type"><option value="Car">Kara aracı</option><option value="Air">Hava aracı</option><option value="Ship">Deniz aracı</option></select></div>
+      <div class="field"><label class="label">Renk (no)</label><input class="input mono" name="color" value="0" inputmode="numeric"></div>
+    </div>
+    <div class="help">Araç oyuncunun garajına eklenir; oyunda garajdan çıkarabilir.</div>
+    <div class="modal-actions"><button class="btn btn-muted" type="button" data-modal-close>İptal</button><button class="btn btn-green" type="submit">Ver</button></div>
+  </form>
+</div></div>
+<div class="modal-bg" id="modal-veh-transfer"><div class="modal">
+  <button class="modal-close" data-modal-close><%- icon('x') %></button>
+  <div class="modal-title">Aracı devret</div>
+  <form data-ajax action="" id="veh-transfer-form">
+    <p class="mb"><span class="chip" data-fill="veh-name"></span> → yeni sahibi:</p>
+    <div class="field" style="position:relative"><label class="label">Oyuncu</label><input class="input" data-player-search data-target="vt-pid" placeholder="İsim yazın veya Steam64 ID yapıştırın" autocomplete="off" required><input type="hidden" name="pid" id="vt-pid"></div>
+    <div class="modal-actions"><button class="btn btn-muted" type="button" data-modal-close>İptal</button><button class="btn btn-gold" type="submit">Devret</button></div>
+  </form>
+</div></div>
+<% } %>
+
+<% if (can('houses.edit') && extra.containers) { %>
+<div class="modal-bg" id="modal-cont"><div class="modal">
+  <button class="modal-close" data-modal-close><%- icon('x') %></button>
+  <div class="modal-title">Depodan eşya sil</div>
+  <form data-ajax action="" id="cont-form">
+    <input type="hidden" name="item">
+    <p class="mb"><span class="chip" data-fill="cont-item"></span></p>
+    <div class="field"><label class="label">Kaç adet silinsin?</label><input class="input mono" name="count" inputmode="numeric" style="max-width:140px"><div class="help">Depoda <b data-fill="cont-max"></b> adet var. Boş bırakırsan hepsi silinir.</div></div>
+    <div class="modal-actions"><button class="btn btn-muted" type="button" data-modal-close>İptal</button><button class="btn btn-red" type="submit"><%- icon('trash') %> Sil</button></div>
+  </form>
+</div></div>
+<% } %>
+
+<% if (extra.versions && extra.versions.length) { %>
+<div class="modal-bg" id="modal-rollback"><div class="modal modal-wide">
+  <button class="modal-close" data-modal-close><%- icon('x') %></button>
+  <div class="modal-title">Geri al — <%= p.name %></div>
+  <form data-ajax action="/players/<%= pid %>/rollback" data-confirm="Seçtiğin bölümler bu tarihteki haline döndürülsün mü? Aradaki değişiklikler (o bölümler için) kaybolur.">
+    <input type="hidden" name="hid">
+    <p class="muted small mb">Sürüm: <b class="gold" data-fill="rb-when"></b>. Geri almak istediğin bölümleri işaretle:</p>
+    <div id="rb-parts" class="stack"></div>
+    <div class="help mt">Oyuncu oyundaysa işlem sıraya alınır, oyundan çıkınca uygulanır. Geri alma da panel loguna ve oyun loguna yazılır.</div>
+    <div class="modal-actions"><button class="btn btn-muted" type="button" data-modal-close>İptal</button><button class="btn btn-orange" type="submit"><%- icon('clock') %> Geri al</button></div>
+  </form>
+</div></div>
+<% } %>
+
+<% if (can('players.gear_edit')) { %>
+<div class="modal-bg" id="modal-gear"><div class="modal">
+  <button class="modal-close" data-modal-close><%- icon('x') %></button>
+  <div class="modal-title">Eşya sil — <%= p.name %></div>
+  <form data-ajax action="/players/<%= pid %>/gear">
+    <input type="hidden" name="column"><input type="hidden" name="item">
+    <p class="mb"><span class="chip" data-fill="gear-item"></span> <span class="muted small" data-fill="gear-where"></span></p>
+    <div class="field"><label class="label">Kaç adet silinsin?</label><input class="input mono" name="count" inputmode="numeric" style="max-width:140px"><div class="help">Envanterde <b data-fill="gear-max"></b> adet var. Boş bırakırsan hepsi silinir.</div></div>
+    <div class="modal-actions"><button class="btn btn-muted" type="button" data-modal-close>İptal</button><button class="btn btn-red" type="submit"><%- icon('trash') %> Sil</button></div>
+  </form>
+</div></div>
+<% } %>
+
+<% if (can('notes.add') && mod('notes')) { %><button class="btn btn-gold" data-modal-open="modal-note"><%- icon('note') %> Not ekle</button><% } %>
+    <% if (can('reimburse.add') && mod('reimburse')) { %><a class="btn btn-green" href="/reimburse?pid=<%= pid %>&name=<%= encodeURIComponent(p.name) %>"><%- icon('coins') %> Tazminat</a><% } %>
+  </div>
+</div>
+
+<div class="card"><div class="card-body">
+  <div class="phead">
+    <div class="phead-av"><%= String(p.name || '?').replace(/\[[^\]]*\]/g, '').trim().slice(0, 2).toUpperCase() || '??' %></div>
+    <div style="flex:1;min-width:240px">
+      <div class="phead-name"><%= p.name %>
+        <% if (statusTxt) { %><span class="badge <%= status === 'online' ? 'b-green' : (status === 'leaving' ? 'b-orange' : 'b-muted') %>"><span class="dot <%= status === 'online' ? 'on' : '' %>"></span> <%= statusTxt %><%= online ? ' · #' + online.slot : '' %></span><% } %>
+        <%- level('coplevel', 'b-blue', 'Polis') %><%- level('mediclevel', 'b-green', 'Medic') %><%- level('adminlevel', 'b-gold', 'Admin') %><%- donCol ? level(donCol, 'b-purple', 'Donator') : '' %>
+        <% if (Number(p.blacklist)) { %><span class="badge b-red">Kara liste</span><% } %>
+        <% if (Number(p.arrested)) { %><span class="badge b-orange">Hapiste</span><% } %>
+        <% if (extra.wanted) { %><a href="/wanted" class="badge b-red">Aranıyor · <%= fmt.money(extra.wanted.wantedBounty) %></a><% } %>
+        <% if (extra.protected) { %><span class="badge b-blue" title="Koruma listesinde: panelden kick/ban atılamaz">Korumalı</span><% } %>
+      </div>
+      <div class="phead-ids">
+        <span>Steam64: <span class="copy" data-copy="<%= pid %>"><%= pid %></span></span>
+        <% if (guid) { %><span>BE GUID: <span class="copy" data-copy="<%= guid %>"><%= guid %></span></span><% } %>
+        <% if (p.uid !== undefined) { %><span>UID: <%= p.uid %></span><% } %>
+        <a href="https://steamcommunity.com/profiles/<%= pid %>" target="_blank" rel="noopener noreferrer">Steam profili <%- icon('external') %></a>
+      </div>
+      <% if (aliases.length) { %><div class="mt-s small muted">Diğer isimleri: <% aliases.forEach(a => { %><span class="chip"><%= a %></span><% }) %></div><% } %>
+    </div>
+  </div>
+</div></div>
+
+<% const R = extra.risk; if (R) { const LV = { low: ['Düşük', 'green', 'b-green'], mid: ['Orta', 'orange', 'b-orange'], high: ['Yüksek', 'red', 'b-red'] }[R.level]; %>
+<div class="card risk risk-<%= R.level %>"><div class="card-body">
+  <div class="risk-row">
+    <div class="risk-level"><div class="label" style="margin:0">Risk</div><div class="risk-val <%= LV[1] %>"><%= LV[0] %></div><div class="tiny faint">puan <%= R.score %></div></div>
+    <a class="risk-m" href="/gamelog?cat=alarm&q=<%= pid %>"><b class="<%= R.alarms ? 'red' : '' %>"><%= R.alarms %></b><span>Alarm (30 gün)</span></a>
+    <a class="risk-m" href="/gamelog?cat=hile&q=<%= pid %>"><b class="<%= R.hile ? 'red' : '' %>"><%= R.hile %></b><span>Hile / dupe kaydı</span></a>
+    <a class="risk-m" href="/gamelog?cat=oturum&text=BattlEye&q=<%= pid %>"><b class="<%= R.kicks ? 'orange' : '' %>"><%= R.kicks %></b><span>BattlEye kick</span></a>
+    <a class="risk-m" href="/bans?tab=history&q=<%= pid %>"><b class="<%= R.bans ? 'red' : '' %>"><%= R.bans %></b><span>Ban geçmişi</span></a>
+    <div class="risk-m"><b class="<%= (R.notes[1] || R.notes[3]) ? 'orange' : '' %>"><%= (R.notes[1] || 0) + (R.notes[2] || 0) + (R.notes[3] || 0) %></b><span>Uyarı notu</span></div>
+    <div class="risk-m"><b><%= R.reimb %></b><span>Tazminat</span></div>
+    <div class="risk-m"><b class="<%= R.bannedDevice ? 'red' : (R.sameDevice.length ? 'orange' : '') %>"><%= R.sameDevice.length %></b><span>Aynı cihazda hesap</span></div>
+  </div>
+  <% if (R.activeBans.length) { %><div class="alert alert-error mt"><%- icon('ban') %><div><b>Aktif ban:</b> <% R.activeBans.forEach(b => { %><%= b.banType %> — <%= b.reason %> (<%= Number(b.isPerm) ? 'kalıcı' : 'bitiş ' + fmt.date(b.unbanDate) %>) <% }) %></div></div><% } %>
+  <% if (R.sameDevice.length) { %><div class="small mt"><span class="badge b-red">Aynı cihaz</span> Bu oyuncunun bilgisayarından giren diğer Steam hesapları: <% R.sameDevice.forEach((x, i) => { %><%- include('../partials/player-link', { pid: x.pid, name: x.name || x.pid }) %><% if (x.banned) { %> <span class="badge b-red">BANLI</span><% } %><%= i < R.sameDevice.length - 1 ? ', ' : '' %><% }) %></div><% } %>
+  <% if (R.sameIp.length) { %><div class="small mt"><span class="badge b-red">Aynı IP</span> Bu oyuncuyla aynı IP'den giren hesaplar: <% R.sameIp.forEach((x, i) => { %><%- include('../partials/player-link', { pid: x.pid, name: x.name }) %><%= i < R.sameIp.length - 1 ? ', ' : '' %><% }) %></div><% } %>
+</div></div>
+<% } %>
+
+<% if (extra.pending.length) { %>
+<div class="alert alert-warn"><%- icon('clock') %><div>
+  <b>Bu oyuncu için bekleyen işlem var</b> — oyuncu oyundan çıkınca otomatik uygulanacak:
+  <% extra.pending.forEach(x => { %><p>• <%= x.summary %> <span class="faint">(<%= x.staff_name %>, <%= fmt.date(x.created_at) %>)</span></p><% }) %>
+  <p><a href="/pending">Bekleyen işlemler sayfası →</a></p>
+</div></div>
+<% } %>
+
+<% if (extra.flow) { const F = extra.flow; %>
+<div class="card flow-card">
+  <div class="card-head"><div class="card-title"><%- icon('coins') %> Para akışı — kimden geldi, nereden kazandı</div>
+    <div class="row"><% [[1, '24 saat'], [7, '7 gün'], [30, '30 gün'], [90, '90 gün']].forEach(([d, l]) => { %><a class="btn btn-sm <%= F.days === d ? 'btn-gold' : 'btn-muted' %>" href="?flow=<%= d %>#akis"><%= l %></a><% }) %></div></div>
+  <div class="card-body" id="akis">
+  <% if (!F.any) { %><div class="empty">Bu dönemde sunucu log modülünden gelen para hareketi yok.</div><% } else { %>
+    <div class="flow-sum">
+      <div><span>Giren</span><b class="<%= F.tin ? 'green' : 'muted' %>"><%= F.tin ? '+' : '' %><%= fmt.compact(F.tin) %></b></div>
+      <div><span>Çıkan</span><b class="<%= F.tout ? 'red' : 'muted' %>"><%= F.tout ? '−' : '' %><%= fmt.compact(F.tout) %></b></div>
+      <div><span>Net</span><b class="<%= F.net > 0 ? 'green' : (F.net < 0 ? 'red' : 'muted') %>"><%= F.net > 0 ? '+' : (F.net < 0 ? '−' : '') %><%= fmt.compact(Math.abs(F.net)) %></b></div>
+    </div>
+    <div class="grid grid-2 flow-grid">
+      <div>
+        <div class="label">Nereden kazandı</div>
+        <% if (!F.income.length) { %><div class="faint small">Gelir kaydı yok.</div><% } %>
+        <table class="t t-compact"><tbody><% F.income.slice(0, 10).forEach(r => { %><tr><td class="small"><%= r.src %></td><td class="right small faint nowrap"><%= r.n %>×</td><td class="right mono green nowrap">+<%= fmt.money(r.s) %></td></tr><% }) %></tbody></table>
+        <% if (F.work.length) { %><div class="label mt">İş hareketi (parasız)</div>
+        <table class="t t-compact"><tbody><% F.work.forEach(r => { %><tr><td class="small"><%= r.src %></td><td class="right small faint nowrap"><%= r.n %>×</td></tr><% }) %></tbody></table><% } %>
+      </div>
+      <div>
+        <div class="label">Nereye harcadı</div>
+        <% if (!F.expense.length) { %><div class="faint small">Gider kaydı yok.</div><% } %>
+        <table class="t t-compact"><tbody><% F.expense.slice(0, 10).forEach(r => { %><tr><td class="small"><%= r.src %></td><td class="right small faint nowrap"><%= r.n %>×</td><td class="right mono red nowrap">−<%= fmt.money(r.s) %></td></tr><% }) %></tbody></table>
+      </div>
+    </div>
+    <div class="grid grid-2 flow-grid">
+      <div>
+        <div class="label">Kimden para geldi</div>
+        <% if (!F.from.length && !F.panel.length) { %><div class="faint small">Başka oyuncudan gelen para yok.</div><% } %>
+        <table class="t t-compact"><tbody>
+          <% F.from.forEach(r => { %><tr><td class="small"><%- include('../partials/player-link', { pid: r.pid, name: r.name || r.pid }) %><div class="tiny faint"><%= r.how %> · <%= r.n %> kez</div></td><td class="right mono green nowrap">+<%= fmt.money(r.s) %></td></tr><% }) %>
+          <% F.panel.forEach(r => { %><tr><td class="small"><span class="badge b-blue">panel</span> <%= r.who || '?' %><div class="tiny faint">panelden para değişikliği · <%= r.n %> kez</div></td><td class="right mono nowrap <%= Number(r.s) >= 0 ? 'green' : 'red' %>"><%= Number(r.s) >= 0 ? '+' : '−' %><%= fmt.money(Math.abs(r.s)) %></td></tr><% }) %>
+        </tbody></table>
+      </div>
+      <div>
+        <div class="label">Kime para gitti</div>
+        <% if (!F.to.length) { %><div class="faint small">Başka oyuncuya giden para yok.</div><% } %>
+        <table class="t t-compact"><tbody><% F.to.forEach(r => { %><tr><td class="small"><%- include('../partials/player-link', { pid: r.pid, name: r.name || r.pid }) %><div class="tiny faint"><%= r.how %> · <%= r.n %> kez</div></td><td class="right mono red nowrap">−<%= fmt.money(r.s) %></td></tr><% }) %></tbody></table>
+      </div>
+    </div>
+  <% } %>
+    <div class="help mt">Sunucu log modülünden gelen işlemler (satış, iş ödülleri, verilen/alınan para, alımlar) ve panelden yapılan değişiklikler. Maaş gibi oyunun loglamadığı gelirler burada görünmez.</div>
+  </div>
+</div>
+<% } %>
+
+<div class="grid grid-side">
+<div>
+  <div class="card"><div class="card-head"><div class="card-title"><%- icon('chart') %> Bilgiler</div></div><div class="card-body">
+    <div class="kv">
+      <div><div class="k">Nakit</div><div class="v"><%= fmt.money(p.cash) %></div></div>
+      <div><div class="k">Banka</div><div class="v"><%= fmt.money(p.bankacc) %></div></div>
+      <div><div class="k">Toplam</div><div class="v gold"><%= fmt.money(Number(p.cash) + Number(p.bankacc)) %></div></div>
+      <% if (p.bpoint !== undefined) { %><div><div class="k">Puan</div><div class="v"><%= fmt.num(p.bpoint) %></div></div><% } %>
+      <% if (playtime.length) { %><div><div class="k">Oynama süresi</div><div class="v"><%= Math.round(playtime.reduce((a, b) => a + b, 0) / 60) %> saat</div></div><% } %>
+      <% if (p.insert_time) { %><div><div class="k">İlk giriş</div><div class="v small"><%= fmt.date(p.insert_time) %></div></div><% } %>
+      <% if (p.last_seen) { %><div><div class="k">Son görülme</div><div class="v small"><%= fmt.date(p.last_seen) %></div></div><% } %>
+    </div>
+  </div></div>
+
+  <% if (anyEdit) { %>
+  <div class="card"><div class="card-head"><div class="card-title"><%- icon('edit') %> Düzenle</div>
+    <% if (rconOn && onlineMode !== 'off') { %><span class="small muted">Para ve lisans değişiklikleri oyuncu online ise sıraya alınır.</span><% } %>
+  </div><div class="card-body">
+    <div class="form-grid">
+      <% if (fields.cash && can('players.money')) { %><div><label class="label">Nakit</label><input class="input mono" data-set data-url="<%= setUrl %>" data-field="cash" data-orig="<%= p.cash %>" value="<%= p.cash %>" inputmode="numeric"></div><% } %>
+      <% if (fields.bankacc && can('players.money')) { %><div><label class="label">Banka</label><input class="input mono" data-set data-url="<%= setUrl %>" data-field="bankacc" data-orig="<%= p.bankacc %>" value="<%= p.bankacc %>" inputmode="numeric"></div><% } %>
+      <% for (const [key, maxKey] of [['coplevel', 'max_cop'], ['mediclevel', 'max_medic'], ['adminlevel', 'max_admin'], ['donator', 'max_donator']]) { const f = fields[key]; if (!f || !can(f.perm)) continue; const cur = p[f.col]; %>
+        <div><label class="label"><%= f.label %></label><select class="select" data-set data-url="<%= setUrl %>" data-field="<%= key %>" data-orig="<%= cur %>" <% if (key === 'adminlevel') { %>data-confirm="Oyun içi admin seviyesi değişsin mi?"<% } %>><% for (let i = 0; i <= Number(S(maxKey)); i++) { %><option <%= String(cur) === String(i) ? 'selected' : '' %>><%= i %></option><% } %></select></div>
+      <% } %>
+      <% if (fields.blacklist && can('players.blacklist')) { %><div><label class="label">Kara liste</label><select class="select" data-set data-url="<%= setUrl %>" data-field="blacklist" data-orig="<%= Number(p.blacklist) ? 1 : 0 %>"><option value="0" <%= Number(p.blacklist) ? '' : 'selected' %>>Hayır</option><option value="1" <%= Number(p.blacklist) ? 'selected' : '' %>>Evet</option></select></div><% } %>
+    </div>
+    <% if (can('players.money')) { %>
+    <form data-ajax action="/players/<%= pid %>/add" class="row mt" data-reset>
+      <span class="label" style="margin:0">Hızlı ekle / düş</span>
+      <input class="input mono" name="amount" placeholder="ör. 50000 veya -20000" style="max-width:200px" required>
+      <select class="select" name="field" style="width:auto"><option value="bankacc">Bankaya</option><option value="cash">Nakite</option></select>
+      <button class="btn btn-gold" type="submit">Uygula</button>
+    </form>
+    <% } %>
+  </div></div>
+  <% } %>
+
+  <% if (licenses.length) { %>
+  <div class="card"><div class="card-head"><div class="card-title"><%- icon('badge') %> Lisanslar</div></div><div class="card-body">
+    <% for (const L of licenses) { const has = L.list.filter(x => x.value).length; %>
+      <div class="row-between mb"><div class="label" style="margin:0"><%= L.label %> · <%= has %>/<%= L.list.length %></div>
+        <% if (can('players.licenses') && L.list.length) { %><div class="row">
+          <button class="btn btn-sm btn-green" data-post="/players/<%= pid %>/licenses-all" data-body='<%= JSON.stringify({ column: L.col, value: "1" }) %>' data-confirm="<%= L.label %> lisanslarının hepsi verilsin mi?">Hepsini ver</button>
+          <button class="btn btn-sm btn-red" data-post="/players/<%= pid %>/licenses-all" data-body='<%= JSON.stringify({ column: L.col, value: "0" }) %>' data-confirm="<%= L.label %> lisanslarının hepsi alınsın mı?">Hepsini al</button>
+        </div><% } %>
+      </div>
+      <div class="mb">
+      <% if (!L.list.length) { %><span class="faint small">Lisans kaydı yok.</span><% } %>
+      <% for (const l of L.list) { %>
+        <% if (can('players.licenses')) { %><button class="lic <%= l.value ? 'has' : 'lacks' %>" data-license="<%= l.key %>" data-column="<%= L.col %>" data-value="<%= l.value ? 1 : 0 %>" data-url="/players/<%= pid %>/license" title="<%= l.key %>"><%= l.label %></button>
+        <% } else { %><span class="lic <%= l.value ? 'has' : 'lacks' %>" title="<%= l.key %>"><%= l.label %></span><% } %>
+      <% } %>
+      </div>
+    <% } %>
+    <% if (can('players.licenses')) { %><div class="help">Lisansa tıklayınca verilir/alınır. Yeşil = var, kırmızı = yok.</div><% } %>
+  </div></div>
+  <% } %>
+
+  <% if (gear.length) { %>
+  <div class="card"><div class="card-head"><div class="card-title"><%- icon('box') %> Envanter</div></div><div class="card-body">
+    <% const gearEdit = can('players.gear_edit'); %>
+    <% if (gearEdit) { %><p class="help mb" style="margin-top:0">Silmek istediğin eşyaya tıkla. Oyuncu oyundaysa işlem sıraya alınır, oyundan çıkınca uygulanır.</p><% } %>
+    <% for (const G of gear) { %>
+      <div class="row-between"><div class="label"><%= G.label %></div><% if (gearEdit) { %><div class="row"><button type="button" class="btn btn-sm btn-green" data-gear-add="<%= G.col %>" data-gear-label="<%= G.label %>"><%- icon('plus') %> Eşya ver</button><% } %><% if (gearEdit && G.items.length) { %><button class="btn btn-sm btn-red" data-post="/players/<%= pid %>/gear" data-body='<%= JSON.stringify({ column: G.col, clear: "1" }) %>' data-confirm="<%= G.label %> envanterinin tamamı silinsin mi? Oyuncu bir sonraki girişinde varsayılan kıyafetle başlar.">Envanteri temizle</button><% } %><% if (gearEdit) { %></div><% } %></div>
+      <div class="mb"><% if (!G.items.length) { %><span class="faint small">Boş</span><% } %><% G.items.forEach(it => { %><% if (gearEdit) { %><button type="button" class="chip chip-btn" data-gear-item="<%= it.name %>" data-gear-col="<%= G.col %>" data-gear-count="<%= it.count %>" data-gear-label="<%= G.label %>" title="Silmek için tıkla"><%= it.name %><% if (it.count > 1) { %> <b>×<%= it.count %></b><% } %></button><% } else { %><span class="chip"><%= it.name %><% if (it.count > 1) { %> <b>×<%= it.count %></b><% } %></span><% } %><% }) %></div>
+    <% } %>
+  </div></div>
+  <% } %>
+
+  <% if (extra.vehicles) { %>
+  <div class="card"><div class="card-head"><div class="card-title"><%- icon('car') %> Araçlar · <%= extra.vehicles.length %></div><div class="row"><% if (can('vehicles.edit')) { %><button class="btn btn-sm btn-green" data-modal-open="modal-veh-give"><%- icon('plus') %> Araç ver</button><% } %><% if (extra.vehicles.length) { %><a class="btn btn-sm btn-muted" href="/vehicles?q=<%= pid %>">Araç sayfası</a><% } %></div></div>
+    <% if (!extra.vehicles.length) { %><div class="empty">Aracı yok.</div><% } else { %>
+    <div class="table-wrap"><table class="t"><thead><tr><th>#</th><th>Araç</th><th>Taraf</th><th>Plaka</th><th>Durum</th><% if (can('vehicles.edit')) { %><th></th><% } %></tr></thead><tbody>
+      <% extra.vehicles.forEach(v => { %><tr><td class="mono faint"><%= v.id %></td><td class="mono small"><%= v.classname %></td><td><span class="badge <%= v.side === 'cop' ? 'b-blue' : (v.side === 'med' ? 'b-green' : 'b-gold') %>"><%= v.side %></span></td><td class="mono small"><%= v.plaka !== undefined ? v.plaka : v.plate %></td><td>
+        <% if (v.alive !== undefined && !Number(v.alive)) { %><span class="badge b-red">hurda</span><% } %>
+        <% if (Number(v.impound)) { %><span class="badge b-orange">çekilmiş</span><% } %>
+        <% if (Number(v.active)) { %><span class="badge b-green">dışarıda</span><% } %>
+      </td><% if (can('vehicles.edit')) { %><td class="actions">
+        <% if (v.alive !== undefined && !Number(v.alive)) { %><button class="btn btn-sm btn-green" data-post="/vehicles/<%= v.id %>/update" data-body='<%= JSON.stringify({ field: "alive", value: "1" }) %>' data-confirm="<%= v.classname %> onarılıp garaja geri getirilsin mi?">Geri getir</button><% } %>
+        <button class="btn btn-sm btn-muted" data-veh-transfer="<%= v.id %>" data-veh-name="<%= v.classname %>">Devret</button>
+      </td><% } %></tr><% }) %>
+    </tbody></table></div><% } %>
+  </div>
+  <% } %>
+
+  <% if (extra.gamelog) { %>
+  <div class="card"><div class="card-head"><div class="card-title"><%- icon('activity') %> Hareket geçmişi</div><a class="btn btn-sm btn-muted" href="/gamelog?q=<%= pid %>">Tümü →</a></div>
+    <% if (!extra.gamelog.length) { %><div class="empty">Bu oyuncu için henüz oyun logu yok.</div><% } else { %>
+    <div class="table-wrap"><table class="t"><tbody>
+    <% extra.gamelog.forEach(r => { %><tr class="<%= r.flag ? 'gl-alarm' : '' %>">
+      <td class="small muted nowrap"><%= fmt.date(r.created_at) %></td>
+      <td><span class="badge <%= GL_STYLE[r.cat] || 'b-muted' %>"><%= GL_CATS[r.cat] || r.cat %></span></td>
+      <td class="small"><% if (r.tpid && r.tpid !== pid) { %><span class="muted">→ <%= r.tname || r.tpid %>:</span> <% } else if (r.tpid === pid && r.pid) { %><span class="muted">← <%= r.name || r.pid %>:</span> <% } %><%= r.text %><% if (r.by_panel) { %> <span class="badge b-blue">panelden: <%= r.by_panel %></span><% } %></td>
+      <% const sg = r.amount === null ? null : (/Log$/.test(r.action) ? (r.dir ? (r.pid === pid ? r.dir : (r.mirror ? -r.dir : 0)) : 0) * Math.abs(r.amount) : Number(r.amount)); const srvNeutral = /Log$/.test(r.action) && !sg; %>
+      <td class="right mono nowrap <%= srvNeutral ? 'gold' : (sg > 0 ? 'green' : (sg < 0 ? 'red' : 'muted')) %>"><%= r.amount === null || !can('gamelog.money') ? '' : (srvNeutral ? fmt.num(Math.abs(r.amount)) : (sg > 0 ? '+' : sg < 0 ? '−' : '') + fmt.num(Math.abs(sg))) %></td>
+    </tr><% }) %>
+    </tbody></table></div><% } %>
+  </div>
+  <% } %>
+</div>
+
+<div>
+  <% if (extra.devices && extra.devices.length) { %>
+  <div class="card"><div class="card-head"><div class="card-title"><%- icon('server') %> Cihaz kimliği</div></div><div class="card-body">
+    <ul class="list-plain">
+    <% extra.devices.forEach(d => { %><li>
+      <div class="row-between"><span class="mono small"><%= d.cid.slice(0, 8) %>…<%= d.cid.slice(-4) %></span><span class="tiny faint"><%= d.hits %> giriş · son <%= fmt.date(d.last_at) %></span></div>
+      <div class="tiny faint"><%= d.info %> · ilk <%= fmt.date(d.first_at) %></div>
+      <% if (d.others.length) { %><div class="small mt"><span class="badge b-red">Aynı cihaz</span> <% d.others.forEach((o, i) => { %><%- include('../partials/player-link', { pid: o.pid, name: o.name || o.pid }) %><% if (o.banned) { %> <span class="badge b-red">BANLI</span><% } %><%= i < d.others.length - 1 ? ', ' : '' %><% }) %></div><% } %>
+    </li><% }) %>
+    </ul>
+    <div class="help mt">Görevdeki modül Arma profiline kalıcı bir kimlik yazar; Steam hesabı değişse de aynı kalır.</div>
+  </div></div>
+  <% } %>
+  <% if (extra.notes) { %>
+  <div class="card"><div class="card-head"><div class="card-title"><%- icon('note') %> Notlar · <%= extra.notes.length %></div></div>
+    <% if (!extra.notes.length) { %><div class="empty">Not yok.</div><% } %>
+    <div class="card-body" style="padding-top:4px"><ul class="list-plain">
+    <% extra.notes.forEach(n => { const T = NOTE_TYPES[n.type] || NOTE_TYPES[1]; %>
+      <li data-row><div class="row-between"><span class="badge <%= T.cls %>"><%= T.label %></span><span class="tiny faint"><%= n.staff_name %> · <%= fmt.date(n.created_at) %><% if (can('notes.delete')) { %> <button class="tb-btn" data-post="/notes/<%= n.id %>/delete" data-confirm="Not silinsin mi?" title="Sil"><%- icon('trash') %></button><% } %></span></div><div class="mt-s"><%= n.text %></div></li>
+    <% }) %>
+    </ul></div>
+  </div>
+  <% } %>
+
+  <% if (extra.gangs && extra.gangs.length) { %>
+  <div class="card"><div class="card-head"><div class="card-title"><%- icon('flag') %> Çete</div></div><div class="card-body"><ul class="list-plain">
+    <% extra.gangs.forEach(g => { %><li><a href="/gangs/<%= g.id %>"><%= g.name %></a> <% if (g.isOwner) { %><span class="badge b-gold">lider</span><% } %> <span class="faint small">banka <%= fmt.money(g.bank) %></span></li><% }) %>
+  </ul></div></div>
+  <% } %>
+
+  <% if (extra.houses && extra.houses.length) { %>
+  <div class="card"><div class="card-head"><div class="card-title"><%- icon('home') %> Evler · <%= extra.houses.length %></div></div><div class="card-body"><ul class="list-plain">
+    <% extra.houses.forEach(h => { %><li><span class="mono small">#<%= h.id %></span> <span class="faint small mono"><%= h.pos %></span> <% if (Number(h.garage)) { %><span class="badge b-blue">garaj</span><% } %></li><% }) %>
+  </ul></div></div>
+  <% } %>
+
+  <% if (extra.containers && extra.containers.length) { const cEdit = can('houses.edit'); %>
+  <div class="card"><div class="card-head"><div class="card-title"><%- icon('box') %> Ev depoları · <%= extra.containers.length %></div></div><div class="card-body">
+    <% if (cEdit) { %><p class="help mb" style="margin-top:0">Silmek için eşyaya tıkla. Ev sahibi oyundaysa işlem çıkınca uygulanır.</p><% } %>
+    <% extra.containers.forEach(c => { %>
+      <div class="row-between"><div class="label" style="margin:0">#<%= c.id %> · <%= c.classname %></div><% if (cEdit && c.items.length) { %><button class="btn btn-sm btn-red" data-post="/containers/<%= c.id %>/item" data-body='<%= JSON.stringify({ clear: "1" }) %>' data-confirm="Bu depodaki her şey silinsin mi?">Boşalt</button><% } %></div>
+      <div class="mb mt-s"><% if (!c.items.length) { %><span class="faint small">Boş</span><% } %><% c.items.forEach(it => { %><% if (cEdit) { %><button type="button" class="chip chip-btn" data-cont-item="<%= it.name %>" data-cont-id="<%= c.id %>" data-cont-count="<%= it.count %>"><%= it.name %><% if (it.count > 1) { %> <b>×<%= it.count %></b><% } %></button><% } else { %><span class="chip"><%= it.name %><% if (it.count > 1) { %> <b>×<%= it.count %></b><% } %></span><% } %><% }) %></div>
+    <% }) %>
+  </div></div>
+  <% } %>
+
+  <% if (extra.versions) { %>
+  <div class="card"><div class="card-head"><div class="card-title"><%- icon('clock') %> Geri al (rollback)</div></div><div class="card-body">
+    <% if (!extra.versions.length) { %><div class="muted small">Bu oyuncunun henüz kayıtlı sürümü yok. Panel her gece (ve oyuncu değiştikçe) sürüm alır; Ayarlar &gt; Yedekler'den hemen alabilirsin.</div><% } else { %>
+    <p class="help" style="margin-top:0">Oyuncunun hangi tarihteki haline dönmek istediğini seç. Önce ne değişeceğini görürsün.</p>
+    <div class="row mt-s"><select class="select" id="rb-version" style="flex:1"><% extra.versions.forEach(v => { %><option value="<%= v.id %>"><%= fmt.date(v.taken_at) %></option><% }) %></select><button class="btn btn-gold" type="button" data-rollback-preview="<%= pid %>">Önizle</button></div>
+    <% } %>
+  </div></div>
+  <% } %>
+
+  <% if (extra.reimbursements && extra.reimbursements.length) { %>
+  <div class="card"><div class="card-head"><div class="card-title"><%- icon('coins') %> Tazminatlar</div></div><div class="card-body"><ul class="list-plain">
+    <% extra.reimbursements.forEach(r => { %><li><b class="gold"><%= fmt.money(r.amount) %></b> — <%= r.reason %> <span class="badge <%= { paid: 'b-green', pending: 'b-orange', cancelled: 'b-muted', legacy: 'b-muted' }[r.status] %>"><%= { paid: 'ödendi', pending: 'bekliyor', cancelled: 'iptal', legacy: 'eski kayıt' }[r.status] %></span><div class="tiny faint"><%= r.staff_name %> · <%= fmt.date(r.created_at) %></div></li><% }) %>
+  </ul></div></div>
+  <% } %>
+
+  <% if (extra.logs && extra.logs.length) { %>
+  <div class="card"><div class="card-head"><div class="card-title"><%- icon('list') %> Panel geçmişi</div><a class="btn btn-sm btn-muted" href="/logs?q=<%= pid %>">Tümü</a></div><div class="card-body"><ul class="list-plain">
+    <% extra.logs.forEach(l => { %><li class="small"><span class="gold"><%= l.staff_name %></span> — <%= l.details || ACTIONS[l.action] || l.action %><div class="tiny faint"><%= fmt.date(l.created_at) %></div></li><% }) %>
+  </ul></div></div>
+  <% } %>
+</div>
+</div>
+
+<% if (can('notes.add') && mod('notes')) { %>
+<div class="modal-bg" id="modal-note"><div class="modal">
+  <button class="modal-close" data-modal-close><%- icon('x') %></button>
+  <div class="modal-title">Not ekle — <%= p.name %></div>
+  <form data-ajax action="/notes">
+    <input type="hidden" name="pid" value="<%= pid %>">
+    <label class="label">Tür</label>
+    <select class="select" name="type"><% for (const [k, T] of Object.entries(NOTE_TYPES)) { %><option value="<%= k %>"><%= T.label %></option><% } %></select>
+    <label class="label mt">Not</label>
+    <textarea class="input" name="text" rows="4" maxlength="2000" required></textarea>
+    <div class="modal-actions"><button class="btn btn-muted" data-modal-close type="button">İptal</button><button class="btn btn-gold" type="submit">Kaydet</button></div>
+  </form>
+</div></div>
+<% } %>
+<%- include('../partials/rcon-modals') %>
+<%- include('../partials/foot') %>

@@ -1,0 +1,84 @@
+<%- include('../partials/head') %>
+<div class="page-head">
+  <div><div class="page-title">Banlar</div><div class="page-sub">Oyun içi ve BattlEye banları — süreli, kanıtlı, geçmişiyle</div></div>
+  <div class="page-actions"><% if (canBan) { %><button class="btn btn-red" data-modal-open="modal-ban-new"><%- icon('ban') %> Ban at</button><% } %></div>
+</div>
+<div class="tabs">
+  <% if (tabs.includes('active')) { %><a class="tab <%= tab === 'active' ? 'active' : '' %>" href="/bans?tab=active"><%- icon('ban') %> Aktif banlar</a><% } %>
+  <% if (tabs.includes('be')) { %><a class="tab <%= tab === 'be' ? 'active' : '' %>" href="/bans?tab=be"><%- icon('server') %> BattlEye listesi</a><% } %>
+  <% if (tabs.includes('history')) { %><a class="tab <%= tab === 'history' ? 'active' : '' %>" href="/bans?tab=history"><%- icon('clock') %> Geçmiş</a><% } %>
+</div>
+
+<% if (tab === 'active') { %>
+  <div class="card"><div class="table-wrap"><table class="t">
+    <thead><tr><th>Oyuncu</th><th>Tür</th><th>Sebep</th><th>Süre</th><th>Kalan</th><th>Atan</th><th>Kanıt</th><% if (can('bans.edit')) { %><th></th><% } %></tr></thead>
+    <tbody>
+    <% if (!gameBans.length) { %><tr><td colspan="8" class="empty">Aktif ban yok.</td></tr><% } %>
+    <% gameBans.forEach(b => { const perm = Number(b.isPerm); const left = Number(b.left_sec) || 0; %>
+    <tr data-row>
+      <td><%- include('../partials/player-link', { pid: b.pid, name: b.player_name || b.pid }) %><div class="tiny faint"><%= fmt.date(b.banDate) %></div></td>
+      <td><span class="badge <%= b.banType === 'ChatBan' ? 'b-orange' : 'b-red' %>"><%= b.banType === 'ChatBan' ? 'Chat ban' : 'Ban' %></span><% if (Number(b.be_ban)) { %> <span class="badge b-muted">+BE</span><% } %></td>
+      <td class="small" style="max-width:320px"><%= b.reason %></td>
+      <td><% if (perm) { %><span class="badge b-red">kalıcı</span><% } else { %><span class="mono small"><%= b.banTime %> dk</span><% } %></td>
+      <td class="small nowrap"><%= perm ? '—' : (left <= 0 ? 'bitti (kaldırılıyor)' : (left >= 86400 ? Math.floor(left / 86400) + ' gün ' : '') + Math.floor((left % 86400) / 3600) + ' sa ' + Math.floor((left % 3600) / 60) + ' dk') %></td>
+      <td class="small gold nowrap"><%= b.staff_name || 'oyun içi' %></td>
+      <td class="small"><% if (b.evidence) { %><a href="<%= b.evidence %>" target="_blank" rel="noopener noreferrer">Kanıt <%- icon('external') %></a><% } else { %><span class="faint">—</span><% } %></td>
+      <% if (can('bans.edit')) { %><td class="actions"><button class="btn btn-sm btn-green" data-post="/bans/game/<%= b.id %>/delete" data-confirm="Bu ban kaldırılsın mı?">Kaldır</button></td><% } %>
+    </tr>
+    <% }) %>
+    </tbody>
+  </table></div>
+  <div class="card-foot">Oyun, banı oyuncu bağlanırken kontrol eder. Süresi dolan banlar panel tarafından dakikada bir otomatik kaldırılır.</div></div>
+<% } %>
+
+<% if (tab === 'be') { %>
+  <% if (!rconOn) { %><div class="alert alert-warn"><%- icon('alert') %><div>RCON ayarlanmamış; BattlEye ban listesi okunamıyor.</div></div><% } else { %>
+  <div class="card">
+    <div class="card-head"><div class="card-title"><%- icon('ban') %> BattlEye ban listesi · <span id="be-bans-count">…</span></div><div class="row"><input class="input input-sm" id="be-bans-q" placeholder="GUID, isim, sebep…" style="width:220px"><button class="btn btn-sm btn-muted" type="button" data-reload-bans title="Yenile"><%- icon('refresh') %></button></div></div>
+    <div id="be-bans"></div>
+    <div class="card-foot">Liste doğrudan sunucunun bans.txt dosyasından (RCON "bans" komutu) okunur. Süreli BattlEye banları süre dolunca BattlEye tarafından kaldırılır.</div>
+  </div>
+  <% } %>
+<% } %>
+
+<% if (tab === 'history') { %>
+  <form class="searchbar" method="get" action="/bans"><input type="hidden" name="tab" value="history"><input class="input" name="q" value="<%= q %>" placeholder="Oyuncu adı, Steam64 ya da sebep"><button class="btn btn-gold" type="submit"><%- icon('search') %> Ara</button><% if (q) { %><a class="btn btn-muted" href="/bans?tab=history">Temizle</a><% } %></form>
+  <div class="card"><div class="table-wrap"><table class="t">
+    <thead><tr><th>Tarih</th><th>Oyuncu</th><th>Tür</th><th>Süre</th><th>Sebep</th><th>Atan</th><th>Kanıt</th><th>Durum</th></tr></thead>
+    <tbody>
+    <% if (!history.length) { %><tr><td colspan="8" class="empty">Panelden atılmış ban kaydı yok.</td></tr><% } %>
+    <% history.forEach(h => { %>
+    <tr>
+      <td class="small muted nowrap"><%= fmt.date(h.created_at) %></td>
+      <td><%- include('../partials/player-link', { pid: h.pid, name: h.player_name || h.pid }) %></td>
+      <td><span class="badge <%= h.ban_type === 'ChatBan' ? 'b-orange' : 'b-red' %>"><%= h.ban_type === 'ChatBan' ? 'Chat ban' : 'Ban' %></span><% if (h.be) { %> <span class="badge b-muted">+BE</span><% } %></td>
+      <td class="small"><%= h.minutes ? (BAN_PRESETS.find(([m]) => m === h.minutes) || [0, h.minutes + ' dk'])[1] : 'kalıcı' %></td>
+      <td class="small" style="max-width:300px"><%= h.reason %></td>
+      <td class="small gold nowrap"><%= h.staff_name %></td>
+      <td class="small"><% if (h.evidence) { %><a href="<%= h.evidence %>" target="_blank" rel="noopener noreferrer">Kanıt <%- icon('external') %></a><% } else { %><span class="faint">—</span><% } %></td>
+      <td><span class="badge <%= { active: 'b-red', expired: 'b-muted', lifted: 'b-green' }[h.status] || 'b-muted' %>"><%= { active: 'aktif', expired: 'süresi doldu', lifted: 'kaldırıldı' }[h.status] || h.status %></span><% if (h.closed_by) { %><div class="tiny faint"><%= h.closed_by %></div><% } %></td>
+    </tr>
+    <% }) %>
+    </tbody>
+  </table></div></div>
+<% } %>
+
+<% if (canBan) { %>
+<div class="modal-bg <%= prefill.pid ? 'open' : '' %>" id="modal-ban-new"><div class="modal">
+  <button class="modal-close" data-modal-close><%- icon('x') %></button>
+  <div class="modal-title">Ban at</div>
+  <form data-ajax action="/bans">
+    <div class="field" style="position:relative"><label class="label">Oyuncu</label><input class="input" data-player-search data-target="bn-pid" data-name-target="bn-name" value="<%= prefill.name || prefill.pid %>" placeholder="İsim yazın veya Steam64 ID yapıştırın" autocomplete="off" required><input type="hidden" name="pid" id="bn-pid" value="<%= prefill.pid %>"><input type="hidden" name="name" id="bn-name" value="<%= prefill.name %>"></div>
+    <div class="form-grid">
+      <div class="field"><label class="label">Tür</label><select class="select" name="type"><option value="Ban">Ban (sunucuya giremez)</option><option value="ChatBan">Chat ban (yazamaz)</option></select></div>
+      <div class="field"><label class="label">Süre</label><select class="select" name="minutes"><% BAN_PRESETS.forEach(([m, l]) => { %><option value="<%= m %>" <%= m === 1440 ? 'selected' : '' %>><%= l %></option><% }) %></select></div>
+    </div>
+    <div class="field"><label class="label">Sebep</label><input class="input" name="reason" maxlength="200" required placeholder="ör. RDM, hile, kural ihlali"></div>
+    <div class="field"><label class="label">Kanıt bağlantısı (isteğe bağlı)</label><input class="input mono" name="evidence" placeholder="https://youtu.be/... veya ekran görüntüsü bağlantısı"></div>
+    <label class="check mb"><input type="checkbox" name="be" value="1"> Ayrıca BattlEye ban'ı da ekle (GUID ile, hesap değiştirse de etkili)</label>
+    <div class="help">Oyuncu oyundaysa hemen atılır. Oyun banı oyuncu her bağlanmaya çalıştığında kontrol edilir; süre dolunca kendiliğinden kalkar.</div>
+    <div class="modal-actions"><button class="btn btn-muted" type="button" data-modal-close>İptal</button><button class="btn btn-red" type="submit"><%- icon('ban') %> Banla</button></div>
+  </form>
+</div></div>
+<% } %>
+<%- include('../partials/foot') %>

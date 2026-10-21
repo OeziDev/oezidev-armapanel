@@ -1,0 +1,35 @@
+<%- include('../partials/head') %>
+<div class="page-head">
+  <div><div class="page-title">Duyurular</div><div class="page-sub">Belirli aralıklarla oyuna otomatik giden mesajlar (RCON "say -1")</div></div>
+  <div class="page-actions"><span class="tb-status"><span class="dot <%= rconOk ? 'on' : 'off' %>"></span> <%= rconOk ? 'Sunucuya bağlı' : 'RCON bağlı değil — duyurular bekliyor' %></span><button class="btn btn-gold" data-ann-edit="" data-text="" data-interval="30"><%- icon("plus") %> Duyuru ekle</button></div>
+</div>
+<div class="card"><div class="table-wrap"><table class="t">
+  <thead><tr><th>Mesaj</th><th>Sıklık</th><th>Son gönderim</th><th>Durum</th><th></th></tr></thead>
+  <tbody>
+  <% if (!rows.length) { %><tr><td colspan="5" class="empty">Henüz duyuru yok. Örnek: "Discord adresimiz: discord.gg/… — kuralları okumayı unutmayın!"</td></tr><% } %>
+  <% rows.forEach(a => { const next = Math.max(0, Math.round((Number(a.last_sent) + a.interval_min * 60000 - now) / 60000)); %>
+  <tr data-row>
+    <td style="max-width:520px"><%= a.text %><div class="tiny faint"><%= a.created_by %></div></td>
+    <td class="nowrap"><span class="mono"><%= a.interval_min %></span> dk'da bir</td>
+    <td class="small muted nowrap"><%= Number(a.last_sent) ? fmt.ago(Number(a.last_sent)) : '—' %><% if (a.enabled) { %><div class="tiny faint">sonraki: ~<%= next %> dk</div><% } %></td>
+    <td><button class="btn btn-sm <%= a.enabled ? 'btn-green' : 'btn-muted' %>" data-post="/announcements/<%= a.id %>/toggle"><%= a.enabled ? 'Açık' : 'Kapalı' %></button></td>
+    <td class="actions">
+      <button class="btn btn-sm btn-blue" data-post="/announcements/<%= a.id %>/send">Şimdi gönder</button>
+      <button class="btn btn-sm btn-muted" data-ann-edit="<%= a.id %>" data-text="<%= a.text %>" data-interval="<%= a.interval_min %>"><%- icon('edit') %></button>
+      <button class="btn btn-sm btn-red" data-post="/announcements/<%= a.id %>/delete" data-confirm="Duyuru silinsin mi?"><%- icon('trash') %></button>
+    </td>
+  </tr>
+  <% }) %>
+  </tbody>
+</table></div></div>
+<div class="modal-bg" id="modal-ann"><div class="modal">
+  <button class="modal-close" data-modal-close><%- icon('x') %></button>
+  <div class="modal-title">Duyuru</div>
+  <form data-ajax action="/announcements" data-reset>
+    <input type="hidden" name="id">
+    <div class="field"><label class="label">Mesaj</label><input class="input" name="text" maxlength="200" required placeholder="ör. Discord: discord.gg/sunucun — kurallar #kurallar kanalında"></div>
+    <div class="field"><label class="label">Kaç dakikada bir</label><input class="input mono" name="interval" value="30" inputmode="numeric" style="max-width:140px"></div>
+    <div class="modal-actions"><button class="btn btn-muted" type="button" data-modal-close>İptal</button><button class="btn btn-solid" type="submit">Kaydet</button></div>
+  </form>
+</div></div>
+<%- include('../partials/foot') %>

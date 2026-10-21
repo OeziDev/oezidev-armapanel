@@ -1,0 +1,27 @@
+<%- include('../partials/head') %>
+<div class="page-head"><div><div class="page-title">Profil</div><div class="page-sub">Hesap bilgilerin</div></div></div>
+<div class="grid grid-side">
+  <div>
+    <div class="card"><div class="card-body"><div class="phead">
+      <% if (me.avatar) { %><img class="avatar avatar-lg" src="<%= me.avatar %>" alt="" referrerpolicy="no-referrer"><% } else { %><div class="phead-av"><%= (me.name || '?').slice(0, 2).toUpperCase() %></div><% } %>
+      <div><div class="phead-name"><%= me.name %> <% if (me.is_super) { %><span class="badge b-gold">★ Süper admin</span><% } %></div>
+      <div class="phead-ids"><span>Steam64: <%= me.steamid %></span><a href="https://steamcommunity.com/profiles/<%= me.steamid %>" target="_blank" rel="noopener noreferrer">Steam profili <%- icon('external') %></a></div></div>
+    </div></div></div>
+    <div class="card"><div class="card-head"><div class="card-title"><%- icon('list') %> Son işlemlerin</div></div>
+      <% if (!myLogs.length) { %><div class="empty">Henüz işlem yok.</div><% } else { %>
+      <div class="table-wrap"><table class="t"><tbody><% myLogs.forEach(l => { %><tr><td class="small muted nowrap"><%= fmt.date(l.created_at) %></td><td class="small"><%= l.target_name ? l.target_name + ' — ' : '' %><%= l.details || ACTIONS[l.action] || l.action %></td></tr><% }) %></tbody></table></div><% } %>
+    </div>
+  </div>
+  <div>
+    <div class="card"><div class="card-head"><div class="card-title"><%- icon('edit') %> Görünen isim</div></div><div class="card-body">
+      <form data-ajax action="/profile"><input class="input" name="name" value="<%= me.name %>" maxlength="64" required><button class="btn btn-gold btn-block mt-s" type="submit">Kaydet</button></form>
+      <% if (hasApiKey) { %><button class="btn btn-muted btn-block mt-s" data-post="/profile/refresh"><%- icon('refresh') %> Steam'den isim ve avatarı al</button><% } %>
+    </div></div>
+    <div class="card"><div class="card-head"><div class="card-title"><%- icon('shield') %> Yetkilerin</div></div><div class="card-body">
+      <% if (me.is_super) { %><p class="gold">Süper admin: bütün yetkiler açık.</p><% } else { %>
+      <% groups.forEach(g => { const mine = g.perms.filter(p => can(p.key)); if (!mine.length) return; %><div class="label mt-s"><%= g.label %></div><% mine.forEach(p => { %><span class="chip"><%= p.label %></span><% }) %><% }) %>
+      <% } %>
+    </div></div>
+  </div>
+</div>
+<%- include('../partials/foot') %>

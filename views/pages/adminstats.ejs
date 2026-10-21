@@ -1,0 +1,16 @@
+<%- include('../partials/head') %>
+<div class="page-head"><div><div class="page-title">Admin İstatistikleri</div><div class="page-sub">Oyun içi admin menüsü kullanım sayaçları (<span class="mono">admin</span> tablosu)</div></div></div>
+<div class="card"><div class="table-wrap"><table class="t">
+  <thead><tr><th>Admin</th><% numCols.forEach(c => { %><th><a class="<%= sort === c ? 'on' : '' %>" href="?sort=<%= c %>"><%= c %><%= sort === c ? ' ↓' : '' %></a></th><% }) %><% otherCols.forEach(c => { %><th><%= c %></th><% }) %></tr></thead>
+  <tbody>
+  <% if (!rows.length) { %><tr><td colspan="<%= numCols.length + otherCols.length + 1 %>" class="empty">Kayıt yok.</td></tr><% } %>
+  <% rows.forEach(r => { %>
+  <tr>
+    <td><%- include('../partials/player-link', { pid: r[idCol], name: r.player_name || r[idCol] }) %></td>
+    <% numCols.forEach(c => { %><td class="mono <%= sort === c ? 'gold' : '' %>"><%= fmt.num(r[c]) %></td><% }) %>
+    <% otherCols.forEach(c => { %><td class="small muted nowrap"><%= r[c] %></td><% }) %>
+  </tr>
+  <% }) %>
+  </tbody>
+</table></div></div>
+<%- include('../partials/foot') %>

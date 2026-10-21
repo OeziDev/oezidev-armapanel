@@ -1,0 +1,105 @@
+<%- include('../partials/bare-head') %>
+<% const steps = [['db','Veritabanı'],['rcon','Sunucu (RCON)'],['panel','Panel'],['admin','Süper Admin']]; const idx = steps.findIndex(s => s[0] === step); %>
+<div class="center-wrap"><div class="wizard">
+  <div class="wizard-head">
+    <%- include('../partials/brand') %>
+    <div class="auth-title">Kurulum Sihirbazı</div>
+    <div class="auth-sub" style="margin-bottom:0">Altis Life Yönetim Paneli</div>
+  </div>
+  <div class="steps">
+    <% steps.forEach(([k, label], i) => { %><div class="step <%= i < idx ? 'done' : (i === idx ? 'now' : '') %>" style="--n:<%= i %>"><%= i + 1 %>. <%= label %></div><% }) %>
+  </div>
+  <% if (error) { %><div class="alert alert-<%= step === 'db' ? 'error' : 'warn' %>"><%- icon('alert') %><div><%= error %></div></div><% } %>
+
+  <% if (step === 'db') { %>
+  <div class="card"><div class="card-head"><div class="card-title"><%- icon('database') %> Altis Life veritabanı</div></div><div class="card-body">
+    <p class="muted small mb">Panelin bağlanacağı Altis Life (extDB) veritabanı. Panelin kendi tabloları bu veritabanında <span class="mono">panel_</span> ön ekiyle otomatik oluşturulur; oyunun tablolarına dokunulmaz.</p>
+    <form method="post" action="/setup/db">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="form-grid">
+        <div class="field"><label class="label">Sunucu (IP / host)</label><input class="input" name="host" value="<%= dbcfg.host || '127.0.0.1' %>" required></div>
+        <div class="field"><label class="label">Port</label><input class="input" name="port" value="<%= dbcfg.port || 3306 %>" inputmode="numeric"></div>
+        <div class="field"><label class="label">Kullanıcı adı</label><input class="input" name="user" value="<%= dbcfg.user || '' %>" required autocomplete="off"></div>
+        <div class="field"><label class="label">Şifre</label><input class="input" type="password" name="password" autocomplete="new-password"></div>
+        <div class="field"><label class="label">Veritabanı adı</label><input class="input" name="database" value="<%= dbcfg.database || '' %>" placeholder="arma3database" required></div>
+      </div>
+      <div class="help">MySQL bu sunucudaysa <span class="mono">127.0.0.1</span> yaz. Arma sunucusu ve MySQL başka bir makinedeyse o makinenin IP'sini yaz; o MySQL'de bu panelin IP'sine izin verilmiş olmalı (3306 portu açık).</div>
+      <div class="test-result"></div>
+      <div class="row mt">
+        <button class="btn btn-muted" data-test="/setup/db/test"><%- icon('plug') %> Bağlantıyı test et</button>
+        <button class="btn btn-solid" type="submit">Kaydet ve devam →</button>
+      </div>
+    </form>
+  </div></div>
+  <% } %>
+
+  <% if (step === 'rcon') { %>
+  <div class="card"><div class="card-head"><div class="card-title"><%- icon('server') %> BattlEye RCON</div></div><div class="card-body">
+    <p class="muted small mb">Online oyuncu listesi, mesaj, kick, ban, restart ve canlı konsol için. Bu bilgiler Arma sunucusunun BattlEye klasöründeki <span class="mono">beserver_x64.cfg</span> dosyasında yazar: <span class="mono">RConPort</span> ve <span class="mono">RConPassword</span>.</p>
+    <form method="post" action="/setup/rcon">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="form-grid">
+        <div class="field"><label class="label">Sunucu IP</label><input class="input" name="rcon_host" value="<%= s.rcon_host %>" placeholder="ör. 203.0.113.10"></div>
+        <div class="field"><label class="label">RCON portu</label><input class="input" name="rcon_port" value="<%= s.rcon_port %>" placeholder="ör. 2306" inputmode="numeric"></div>
+        <div class="field"><label class="label">RCON şifresi</label><input class="input" type="password" name="rcon_password" autocomplete="new-password"></div>
+      </div>
+      <div class="help">Sunucu şu an kapalıysa sorun değil: bilgileri kaydet, panel sunucu açılınca otomatik bağlanır. Arma sunucusu başka makinedeyse o makinede RCON portu (UDP) dışarıya açık olmalı.</div>
+      <div class="test-result"></div>
+      <div class="row mt">
+        <button class="btn btn-muted" data-test="/setup/rcon/test"><%- icon('plug') %> Bağlantıyı test et</button>
+        <button class="btn btn-solid" type="submit">Kaydet ve devam →</button>
+        <button class="btn btn-muted" type="submit" name="skip" value="1" formnovalidate>Şimdilik atla</button>
+      </div>
+    </form>
+  </div></div>
+  <div class="row"><a class="small faint" href="/setup?step=db">← Veritabanı adımına dön</a></div>
+  <% } %>
+
+  <% if (step === 'panel') { %>
+  <div class="card"><div class="card-head"><div class="card-title"><%- icon('sliders') %> Panel ayarları</div></div><div class="card-body">
+    <form method="post" action="/setup/panel">
+      <input type="hidden" name="_csrf" value="<%= csrf %>">
+      <div class="form-grid">
+        <div class="field"><label class="label">Panel / sunucu adı</label><input class="input" name="panel_name" value="<%= s.panel_name %>" maxlength="32"></div>
+        <div class="field"><label class="label">Alt başlık</label><input class="input" name="panel_subtitle" value="<%= s.panel_subtitle %>" maxlength="32"></div>
+        <div class="field"><label class="label">Para birimi</label><input class="input" name="currency" value="<%= s.currency %>" maxlength="6"></div>
+      </div>
+      <div class="label mt">Seviye limitleri <span class="faint" style="letter-spacing:0;text-transform:none">— veritabanından otomatik algılandı</span></div>
+      <div class="form-grid">
+        <div class="field"><label class="label">Max polis</label><input class="input" name="max_cop" value="<%= levels.max_cop !== undefined ? levels.max_cop : s.max_cop %>" inputmode="numeric"></div>
+        <div class="field"><label class="label">Max medic</label><input class="input" name="max_medic" value="<%= levels.max_medic !== undefined ? levels.max_medic : s.max_medic %>" inputmode="numeric"></div>
+        <div class="field"><label class="label">Max admin</label><input class="input" name="max_admin" value="<%= levels.max_admin !== undefined ? levels.max_admin : s.max_admin %>" inputmode="numeric"></div>
+        <div class="field"><label class="label">Max donator</label><input class="input" name="max_donator" value="<%= levels.max_donator !== undefined ? levels.max_donator : s.max_donator %>" inputmode="numeric"></div>
+      </div>
+      <% if (altis) { %>
+      <div class="alert <%= altis.ok ? 'alert-success' : 'alert-warn' %> mt"><%- icon(altis.ok ? 'check' : 'alert') %><div>
+        <% if (altis.ok) { %>Altis Life tabloları bulundu: <%= altis.found.join(', ') %>.<% } else { %>Eksik tablo: <%= altis.missing.join(', ') %>. Bu bir Altis Life veritabanı değilse ilgili sayfalar gizlenir.<% } %>
+      </div></div>
+      <% } %>
+      <% if (legacyInfo) { %>
+      <div class="card mt" style="margin-bottom:0"><div class="card-body">
+        <label class="check"><input type="checkbox" name="import_legacy" value="1" checked> <b class="gold">Eski PHP panelinin verilerini aktar</b></label>
+        <div class="help">Bulunan: <%= legacyInfo.staff ? legacyInfo.staff + ' personel (yetkileriyle), ' : '' %><%= legacyInfo.logs ? legacyInfo.logs + ' log, ' : '' %><%= legacyInfo.notes ? legacyInfo.notes + ' not, ' : '' %><%= legacyInfo.reimbursements ? legacyInfo.reimbursements + ' tazminat, ' : '' %><%= legacyInfo.protected ? legacyInfo.protected + ' whitelist kaydı' : '' %>. Eski tablolar silinmez, sadece okunur.</div>
+      </div></div>
+      <% } %>
+      <div class="row mt"><button class="btn btn-solid" type="submit">Kaydet ve devam →</button></div>
+    </form>
+  </div></div>
+  <div class="row"><a class="small faint" href="/setup?step=rcon">← RCON adımına dön</a></div>
+  <% } %>
+
+  <% if (step === 'admin') { %>
+  <div class="card"><div class="card-head"><div class="card-title"><%- icon('shield') %> Süper admin</div></div><div class="card-body">
+    <p class="mb">Son adım: aşağıdaki butona basıp <b class="gold">kendi Steam hesabınla</b> giriş yap. Bu hesap panelin <b>süper admini</b> olur; diğer yetkilileri sonra Personel sayfasından Steam ID ile eklersin.</p>
+    <ul class="list-plain small mb">
+      <li><%- icon('check', 'green') %> Veritabanı bağlı</li>
+      <li><%- icon(s.rcon_enabled === '1' ? 'check' : 'x', s.rcon_enabled === '1' ? 'green' : 'faint') %> RCON <%= s.rcon_enabled === '1' ? s.rcon_host + ':' + s.rcon_port : '— atlandı (sonra Ayarlar\'dan girilebilir)' %></li>
+      <li><%- icon('check', 'green') %> Panel adı: <%= s.panel_name %></li>
+      <li><%- icon('check', 'green') %> Panel adresi: <span class="mono"><%= s.base_url %></span> <span class="faint">— Steam girişi hep bu adrese döner (Ayarlar'dan değiştirilebilir)</span></li>
+    </ul>
+    <a href="/auth/steam" class="steam-btn"><%- include('../partials/steam-logo') %> Steam ile giriş yap ve kurulumu bitir</a>
+  </div></div>
+  <div class="row"><a class="small faint" href="/setup?step=panel">← Panel adımına dön</a></div>
+  <% } %>
+</div></div>
+<%- include('../partials/bare-foot') %>

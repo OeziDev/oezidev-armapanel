@@ -1,0 +1,150 @@
+<%- include('../partials/head') %>
+<%
+  const cur = S('currency');
+  const W = 1000, H = 260, PL = 70, PR = 16, PT = 14, PB = 30;
+  const pts = series;
+  let chart = null;
+  if (pts.length >= 2) {
+    const vals = pts.map(p => p.total);
+    let lo = Math.min(...vals), hi = Math.max(...vals);
+    if (hi === lo) { hi = hi * 1.01 + 1; lo = lo * 0.99; }
+    const pad = (hi - lo) * 0.08; lo = Math.max(0, lo - pad); hi = hi + pad;
+    const t0 = Date.parse(pts[0].at.replace(' ', 'T')), t1 = Date.parse(pts[pts.length - 1].at.replace(' ', 'T'));
+    const X = (p) => PL + (t1 === t0 ? 0 : (Date.parse(p.at.replace(' ', 'T')) - t0) / (t1 - t0)) * (W - PL - PR);
+    const Y = (v) => PT + (1 - (v - lo) / (hi - lo)) * (H - PT - PB);
+    const xy = pts.map(p => [X(p), Y(p.total)]);
+    const line = xy.map(([x, y], i) => (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1)).join(' ');
+    const area = line + ` L${xy[xy.length - 1][0].toFixed(1)} ${H - PB} L${xy[0][0].toFixed(1)} ${H - PB} Z`;
+    const grid = [0, 1, 2, 3].map(i => { const v = lo + (hi - lo) * i / 3; return { y: Y(v), label: fmt.compact(v, false) }; });
+    const xl = [0, 0.25, 0.5, 0.75, 1].map(f => { const p = pts[Math.round(f * (pts.length - 1))]; return { x: X(p), label: days <= 1 ? p.at.slice(11, 16) : p.at.slice(5, 10).split('-').reverse().join('.') + (days <= 7 ? ' ' + p.at.slice(11, 16) : '') }; });
+    const hover = pts.map((p, i) => [Math.round(xy[i][0]), Math.round(xy[i][1]), p.at.slice(0, 16), fmt.money(p.total), fmt.money(p.cash), fmt.money(p.bank), p.online === null ? '' : String(p.online)]);
+    chart = { line, area, grid, xl, hover };
+  }
+%>
+<div class="page-head">
+  <div><div class="page-title">Ekonomi</div><div class="page-sub">Sunucudaki para, kim kazanıyor, kim kime para gönderiyor</div></div>
+  <div class="page-actions"><a class="btn btn-muted" href="/gamelog?cat=para"><%- icon('activity') %> Para logları</a></div>
+</div>
+
+<div class="stats">
+  <div class="stat"><div class="stat-val stat-val-sm" title="<%= fmt.money(total) %>"><%= fmt.compact(total) %></div><div class="stat-label">Toplam para (nakit + banka)</div></div>
+  <div class="stat green"><div class="stat-val stat-val-sm" title="<%= now ? fmt.money(now.cash) : '' %>"><%= now ? fmt.compact(now.cash) : '—' %></div><div class="stat-label">Nakit</div></div>
+  <div class="stat blue"><div class="stat-val stat-val-sm" title="<%= now ? fmt.money(now.bank) : '' %>"><%= now ? fmt.compact(now.bank) : '—' %></div><div class="stat-label">Banka</div></div>
+  <div class="stat orange"><div class="stat-val stat-val-sm" title="<%= fmt.money(gangBank) %>"><%= fmt.compact(gangBank) %></div><div class="stat-label">Çete kasaları</div></div>
+  <div class="stat <%= change24 === null ? '' : (change24 >= 0 ? 'green' : 'red') %>"><div class="stat-val stat-val-sm" title="<%= change24 === null ? '' : fmt.money(change24) %>"><%= change24 === null ? '—' : (change24 >= 0 ? '+' : '−') + fmt.compact(Math.abs(change24), false) %></div><div class="stat-label">Son 24 saatte değişim</div></div>
+  <div class="stat"><div class="stat-val stat-val-sm"><%= now && now.n ? fmt.compact(total / now.n) : '—' %></div><div class="stat-label">Oyuncu başı ortalama</div></div>
+</div>
+
+<div class="card">
+  <div class="card-head"><div class="card-title"><%- icon('trend') %> Toplam para</div>
+    <div class="row"><% [[1, '24 saat'], [7, '7 gün'], [30, '30 gün'], [90, '90 gün']].forEach(([d, l]) => { %><a class="btn btn-sm <%= days === d ? 'btn-gold' : 'btn-muted' %>" href="?days=<%= d %>"><%= l %></a><% }) %></div>
+  </div>
+  <div class="card-body">
+  <% if (!chart) { %>
+    <div class="empty">Grafik için yeterli veri yok. Panel 15 dakikada bir sunucudaki toplam parayı kaydeder; birkaç kayıt birikince grafik burada çizilir.</div>
+  <% } else { %>
+    <div class="eco-chart" data-points="<%= JSON.stringify(chart.hover) %>" data-w="<%= W %>">
+      <svg viewBox="0 0 <%= W %> <%= H %>" role="img" aria-label="Toplam para grafiği">
+        <% chart.grid.forEach(g => { %><line x1="<%= PL %>" x2="<%= W - PR %>" y1="<%= g.y.toFixed(1) %>" y2="<%= g.y.toFixed(1) %>" class="eco-grid"/><text x="<%= PL - 8 %>" y="<%= (g.y + 4).toFixed(1) %>" text-anchor="end" class="eco-axis"><%= g.label %></text><% }) %>
+        <% chart.xl.forEach((x, i) => { %><text x="<%= x.x.toFixed(1) %>" y="<%= H - 8 %>" text-anchor="<%= i === 0 ? 'start' : (i === chart.xl.length - 1 ? 'end' : 'middle') %>" class="eco-axis"><%= x.label %></text><% }) %>
+        <path d="<%= chart.area %>" class="eco-area"/>
+        <path d="<%= chart.line %>" class="eco-line" pathLength="1"/>
+        <line class="eco-cross" x1="0" x2="0" y1="<%= PT %>" y2="<%= H - PB %>"/>
+        <circle class="eco-dot" r="5" cx="0" cy="0"/>
+      </svg>
+      <div class="eco-tip"></div>
+    </div>
+    <div class="help">Nakit + banka toplamı (<%= cur %>). Grafiğin üzerine gelince o anki değerler görünür.</div>
+  <% } %>
+  </div>
+</div>
+
+<% if (flowRep) { const FR = flowRep; const maxS = Math.max(1, ...FR.sources.map(r => Number(r.s))); const maxK = Math.max(1, ...FR.sinks.map(r => Number(r.s))); %>
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-head"><div class="card-title"><%- icon('trend') %> Para nereden geliyor — iş & meslek (<%= days === 1 ? '24 saat' : days + ' gün' %>)</div></div>
+    <div class="table-wrap"><table class="t">
+      <thead><tr><th>Kaynak</th><th class="right">İşlem</th><th class="right">Oyuncu</th><th class="right">Toplam</th></tr></thead>
+      <tbody>
+      <% if (!FR.sources.length) { %><tr><td colspan="4" class="empty">Sunucu log modülünden gelir kaydı yok.</td></tr><% } %>
+      <% FR.sources.forEach(r => { %><tr>
+        <td class="small"><a href="/gamelog?text=<%= encodeURIComponent(r.src.split(':')[0]) %>"><%= r.src %></a><% if (r.top) { %><div class="tiny faint">en çok: <%= r.top.name || r.top.pid %> (<%= fmt.compact(r.top.s) %>)</div><% } %><div class="flow-bar" style="width:<%= Math.max(2, Math.round(Number(r.s) / maxS * 100)) %>%"></div></td>
+        <td class="right small mono"><%= fmt.num(r.n) %></td><td class="right small mono"><%= r.players %></td><td class="right mono green nowrap">+<%= fmt.compact(r.s) %></td>
+      </tr><% }) %>
+      </tbody></table></div>
+  </div>
+  <div class="card">
+    <div class="card-head"><div class="card-title"><%- icon('trend') %> Para nereye gidiyor — harcamalar</div></div>
+    <div class="table-wrap"><table class="t">
+      <thead><tr><th>Harcama</th><th class="right">İşlem</th><th class="right">Oyuncu</th><th class="right">Toplam</th></tr></thead>
+      <tbody>
+      <% if (!FR.sinks.length) { %><tr><td colspan="4" class="empty">Harcama kaydı yok.</td></tr><% } %>
+      <% FR.sinks.forEach(r => { %><tr>
+        <td class="small"><%= r.src %><div class="flow-bar" style="background:var(--red);width:<%= Math.max(2, Math.round(Number(r.s) / maxK * 100)) %>%"></div></td>
+        <td class="right small mono"><%= fmt.num(r.n) %></td><td class="right small mono"><%= r.players %></td><td class="right mono red nowrap">−<%= fmt.compact(r.s) %></td>
+      </tr><% }) %>
+      </tbody></table></div>
+  </div>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-head"><div class="card-title"><%- icon('users') %> Oyuncular arası en büyük para akışları</div></div>
+    <div class="table-wrap"><table class="t"><tbody>
+      <% if (!FR.pairs.length) { %><tr><td class="empty">Kayıt yok.</td></tr><% } %>
+      <% FR.pairs.forEach(t => { %><tr><td class="small"><%- include('../partials/player-link', { pid: t.pid, name: t.name || t.pid }) %> → <%- include('../partials/player-link', { pid: t.tpid, name: t.tname || t.tpid }) %><div class="tiny faint"><%= t.how %> · <%= t.n %> kez</div></td><td class="right mono gold nowrap"><%= fmt.money(t.s) %></td></tr><% }) %>
+    </tbody></table></div>
+  </div>
+  <div class="card">
+    <div class="card-head"><div class="card-title"><%- icon('shield') %> Admin para dağıtımı</div></div>
+    <div class="table-wrap"><table class="t"><tbody>
+      <% if (!FR.admins.length && !FR.panel.length) { %><tr><td class="empty">Admin ya da panel üzerinden verilen para yok.</td></tr><% } %>
+      <% FR.admins.forEach(a => { %><tr><td class="small"><%- include('../partials/player-link', { pid: a.pid, name: a.name || a.pid }) %> <span class="badge b-purple">oyun içi</span><div class="tiny faint"><%= a.people %> kişiye · <%= a.n %> kez</div></td><td class="right mono gold nowrap"><%= fmt.money(a.s) %></td><td class="right"><a class="btn btn-sm btn-muted" href="/gamelog?q=<%= a.pid %>&text=Elden">Log</a></td></tr><% }) %>
+      <% FR.panel.forEach(a => { %><tr><td class="small"><%= a.who || '?' %> <span class="badge b-blue">panel</span><div class="tiny faint"><%= a.people %> kişiye · <%= a.n %> kez</div></td><td class="right mono gold nowrap"><%= fmt.money(a.s) %></td><td class="right"><a class="btn btn-sm btn-muted" href="/logs?q=<%= encodeURIComponent(a.who || '') %>">Log</a></td></tr><% }) %>
+    </tbody></table></div>
+  </div>
+</div>
+<% } %>
+
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-head"><div class="card-title"><%- icon('trend') %> Son 24 saatte en çok kazananlar</div></div>
+    <div class="table-wrap"><table class="t"><tbody>
+      <% if (!gainers.length) { %><tr><td class="empty">Kayıt yok.</td></tr><% } %>
+      <% gainers.forEach((g, i) => { %><tr><td class="mono faint"><%= i + 1 %></td><td><%- include('../partials/player-link', { pid: g.pid, name: g.name || g.pid }) %></td><td class="right mono green nowrap">+<%= fmt.money(g.s) %></td><td class="right"><a class="btn btn-sm btn-muted" href="/gamelog?cat=para&q=<%= g.pid %>">Log</a></td></tr><% }) %>
+    </tbody></table></div>
+  </div>
+  <div class="card">
+    <div class="card-head"><div class="card-title"><%- icon('trend') %> Son 24 saatte en çok harcayanlar</div></div>
+    <div class="table-wrap"><table class="t"><tbody>
+      <% if (!losers.length) { %><tr><td class="empty">Kayıt yok.</td></tr><% } %>
+      <% losers.forEach((g, i) => { %><tr><td class="mono faint"><%= i + 1 %></td><td><%- include('../partials/player-link', { pid: g.pid, name: g.name || g.pid }) %></td><td class="right mono red nowrap">−<%= fmt.money(Math.abs(g.s)) %></td><td class="right"><a class="btn btn-sm btn-muted" href="/gamelog?cat=para&q=<%= g.pid %>">Log</a></td></tr><% }) %>
+    </tbody></table></div>
+  </div>
+</div>
+
+<div class="grid grid-2">
+  <div class="card">
+    <div class="card-head"><div class="card-title"><%- icon('bell') %> Son 24 saatin en büyük tek seferlik artışları</div></div>
+    <div class="table-wrap"><table class="t"><tbody>
+      <% if (!jumps.length) { %><tr><td class="empty">Kayıt yok.</td></tr><% } %>
+      <% jumps.forEach(j => { %><tr class="<%= j.flag ? 'gl-alarm' : '' %>"><td class="small muted nowrap"><%= fmt.date(j.created_at) %></td><td><%- include('../partials/player-link', { pid: j.pid, name: j.name || j.pid }) %><% if (j.by_panel) { %> <span class="badge b-blue">panelden</span><% } %></td><td class="right mono green nowrap">+<%= fmt.money(j.amount) %></td></tr><% }) %>
+    </tbody></table></div>
+  </div>
+  <div class="card">
+    <div class="card-head"><div class="card-title"><%- icon('users') %> Olası para transferleri (7 gün)</div></div>
+    <div class="table-wrap"><table class="t"><tbody>
+      <% if (!transfers.length) { %><tr><td class="empty">Eşleşen transfer yok.</td></tr><% } %>
+      <% transfers.forEach(t => { %><tr class="<%= t.flag ? 'gl-alarm' : '' %>"><td class="small muted nowrap"><%= fmt.date(t.created_at) %></td><td class="small"><%- include('../partials/player-link', { pid: t.pid, name: t.name || t.pid }) %> → <%- include('../partials/player-link', { pid: t.tpid, name: t.tname || t.tpid }) %></td><td class="right mono gold nowrap"><%= fmt.money(t.amount) %></td></tr><% }) %>
+    </tbody></table></div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head"><div class="card-title"><%- icon('coins') %> En zengin 10 oyuncu</div></div>
+  <div class="table-wrap"><table class="t">
+    <thead><tr><th>#</th><th>Oyuncu</th><th class="right">Nakit</th><th class="right">Banka</th><th class="right">Toplam</th></tr></thead>
+    <tbody><% rich.forEach((r, i) => { %><tr><td class="mono faint"><%= i + 1 %></td><td><%- include('../partials/player-link', { pid: r.pid, name: r.name }) %></td><td class="right mono"><%= fmt.money(r.cash) %></td><td class="right mono"><%= fmt.money(r.bankacc) %></td><td class="right mono gold"><%= fmt.money(r.total) %></td></tr><% }) %></tbody>
+  </table></div>
+</div>
+<%- include('../partials/foot') %>

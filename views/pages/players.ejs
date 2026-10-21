@@ -1,0 +1,58 @@
+<%- include('../partials/head') %>
+<% const sortLink = (key, label) => { const on = sortKey === key; const nd = on && dir === 'desc' ? 'asc' : 'desc'; return `<a class="${on ? 'on' : ''}" href="${qs({ sort: key, dir: nd, page: 1 })}">${label}${on ? (dir === 'desc' ? ' ↓' : ' ↑') : ''}</a>`; }; %>
+<div class="page-head">
+  <div><div class="page-title">Oyuncular</div><div class="page-sub"><%= fmt.num(total) %> kayıt</div></div>
+</div>
+<form class="searchbar" method="get" action="/players">
+  <input class="input" name="q" value="<%= q %>" placeholder="İsim, takma ad, Steam64 ID veya UID…">
+  <select class="select" name="role">
+    <option value="">Herkes</option>
+    <option value="cop" <%= role === 'cop' ? 'selected' : '' %>>Polisler</option>
+    <option value="medic" <%= role === 'medic' ? 'selected' : '' %>>Medicler</option>
+    <option value="admin" <%= role === 'admin' ? 'selected' : '' %>>Oyun içi adminler</option>
+    <% if (hasDonator) { %><option value="donator" <%= role === 'donator' ? 'selected' : '' %>>Donatorlar</option><% } %>
+    <option value="blacklist" <%= role === 'blacklist' ? 'selected' : '' %>>Kara listedekiler</option>
+  </select>
+  <% if (rconState.state === 'connected') { %><label class="check"><input type="checkbox" name="online" value="1" <%= query.online === '1' ? 'checked' : '' %>> Sadece online</label><% } %>
+  <button class="btn btn-gold" type="submit"><%- icon('search') %> Ara</button>
+  <% if (q || role || query.online) { %><a class="btn btn-muted" href="/players">Temizle</a><% } %>
+</form>
+<div class="card">
+  <div class="table-wrap"><table class="t">
+    <thead><tr>
+      <th><%- sortLink('name', 'Oyuncu') %></th>
+      <th>Steam64 ID</th>
+      <th><%- sortLink('cash', 'Nakit') %></th>
+      <th><%- sortLink('bank', 'Banka') %></th>
+      <th><%- sortLink('cop', 'Polis') %></th>
+      <th><%- sortLink('medic', 'Medic') %></th>
+      <th><%- sortLink('admin', 'Admin') %></th>
+      <th><%- sortLink('last_seen', 'Son görülme') %></th>
+      <th></th>
+    </tr></thead>
+    <tbody>
+    <% if (!list.length) { %><tr><td colspan="9" class="empty">Oyuncu bulunamadı.</td></tr><% } %>
+    <% for (const p of list) { const url = '/players/' + p.pid + '/set'; %>
+    <tr>
+      <td>
+        <span class="dot <%= p.status === 'online' ? 'on' : (p.status === 'leaving' ? 'warn' : '') %>" title="<%= p.status === 'online' ? 'Online' : (p.status === 'leaving' ? 'Az önce çıktı' : '') %>"></span>
+        <a href="/players/<%= p.pid %>" style="font-weight:600"><%= p.name %></a>
+        <% if (Number(p.blacklist)) { %><span class="badge b-red">kara liste</span><% } %>
+        <% if (p.donator && Number(p.donator) > 0) { %><span class="badge b-purple">D<%= p.donator %></span><% } %>
+      </td>
+      <td class="mono tiny"><span class="copy" data-copy="<%= p.pid %>"><%= p.pid %></span></td>
+      <td><% if (can('players.money') && fields.cash) { %><input class="input input-inline" data-set data-url="<%= url %>" data-field="cash" data-orig="<%= p.cash %>" value="<%= p.cash %>" inputmode="numeric"><% } else { %><span class="mono"><%= fmt.num(p.cash) %></span><% } %></td>
+      <td><% if (can('players.money') && fields.bankacc) { %><input class="input input-inline" data-set data-url="<%= url %>" data-field="bankacc" data-orig="<%= p.bankacc %>" value="<%= p.bankacc %>" inputmode="numeric"><% } else { %><span class="mono"><%= fmt.num(p.bankacc) %></span><% } %></td>
+      <td><% if (can('players.cop') && fields.coplevel) { %><select class="select select-inline" data-set data-url="<%= url %>" data-field="coplevel" data-orig="<%= p.coplevel %>"><% for (let i = 0; i <= Number(S('max_cop')); i++) { %><option <%= String(p.coplevel) === String(i) ? 'selected' : '' %>><%= i %></option><% } %></select><% } else { %><%- Number(p.coplevel) > 0 ? '<span class="badge b-blue">' + Number(p.coplevel) + '</span>' : '<span class="faint">0</span>' %><% } %></td>
+      <td><% if (can('players.medic') && fields.mediclevel) { %><select class="select select-inline" data-set data-url="<%= url %>" data-field="mediclevel" data-orig="<%= p.mediclevel %>"><% for (let i = 0; i <= Number(S('max_medic')); i++) { %><option <%= String(p.mediclevel) === String(i) ? 'selected' : '' %>><%= i %></option><% } %></select><% } else { %><%- Number(p.mediclevel) > 0 ? '<span class="badge b-green">' + Number(p.mediclevel) + '</span>' : '<span class="faint">0</span>' %><% } %></td>
+      <td><%- Number(p.adminlevel) > 0 ? '<span class="badge b-gold">' + Number(p.adminlevel) + '</span>' : '<span class="faint">0</span>' %></td>
+      <td class="small muted nowrap"><%= fmt.date(p.last_seen) %></td>
+      <td class="actions"><a class="btn btn-sm btn-muted" href="/players/<%= p.pid %>">Detay</a></td>
+    </tr>
+    <% } %>
+    </tbody>
+  </table></div>
+</div>
+<%- include('../partials/pager') %>
+<% if (can('players.money')) { %><p class="help">Nakit/banka kutusunu değiştirip Enter'a basın. Oyuncu online ise değişiklik sıraya alınır ve oyuncu çıkınca otomatik uygulanır (Altis Life online oyuncunun parasını kendi kaydıyla ezer).</p><% } %>
+<%- include('../partials/foot') %>

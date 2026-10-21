@@ -1,0 +1,44 @@
+<%- include('../partials/head') %>
+<div class="page-head">
+  <div><div class="page-title">Notlar</div><div class="page-sub">Oyuncular hakkında yetkili notları · <%= fmt.num(total) %> kayıt</div></div>
+  <div class="page-actions"><% if (can('notes.add')) { %><button class="btn btn-gold" data-modal-open="modal-note-new"><%- icon('plus') %> Not ekle</button><% } %></div>
+</div>
+<form class="searchbar" method="get" action="/notes">
+  <input class="input" name="q" value="<%= q %>" placeholder="Oyuncu, Steam ID, yetkili veya metin…">
+  <select class="select" name="type"><option value="">Tüm türler</option><% for (const [k, T] of Object.entries(NOTE_TYPES)) { %><option value="<%= k %>" <%= String(type) === k ? 'selected' : '' %>><%= T.label %></option><% } %></select>
+  <button class="btn btn-gold" type="submit"><%- icon('search') %> Ara</button>
+  <% if (q || type) { %><a class="btn btn-muted" href="/notes">Temizle</a><% } %>
+</form>
+<div class="card"><div class="table-wrap"><table class="t">
+  <thead><tr><th>Tür</th><th>Oyuncu</th><th>Not</th><th>Yetkili</th><th>Tarih</th><% if (can('notes.delete')) { %><th></th><% } %></tr></thead>
+  <tbody>
+  <% if (!rows.length) { %><tr><td colspan="6" class="empty">Not yok.</td></tr><% } %>
+  <% rows.forEach(n => { const T = NOTE_TYPES[n.type] || NOTE_TYPES[1]; %>
+  <tr data-row>
+    <td><span class="badge <%= T.cls %>"><%= T.label %></span></td>
+    <td class="nowrap"><%- include('../partials/player-link', { pid: n.pid, name: n.player_name || n.pid }) %></td>
+    <td style="max-width:520px"><%= n.text %></td>
+    <td class="gold small nowrap"><%= n.staff_name %></td>
+    <td class="small muted nowrap"><%= fmt.date(n.created_at) %></td>
+    <% if (can('notes.delete')) { %><td class="actions"><button class="btn btn-sm btn-red btn-icon" data-post="/notes/<%= n.id %>/delete" data-confirm="Not silinsin mi?" title="Sil"><%- icon('trash') %></button></td><% } %>
+  </tr>
+  <% }) %>
+  </tbody>
+</table></div></div>
+<%- include('../partials/pager') %>
+<% if (can('notes.add')) { %>
+<div class="modal-bg" id="modal-note-new"><div class="modal">
+  <button class="modal-close" data-modal-close><%- icon('x') %></button>
+  <div class="modal-title">Not ekle</div>
+  <form data-ajax action="/notes">
+    <div class="field" style="position:relative"><label class="label">Oyuncu</label><input class="input" data-player-search data-target="nn-pid" placeholder="İsim yazın veya Steam64 ID yapıştırın" autocomplete="off" required></div>
+    <input type="hidden" name="pid" id="nn-pid">
+    <label class="label">Tür</label>
+    <select class="select" name="type"><% for (const [k, T] of Object.entries(NOTE_TYPES)) { %><option value="<%= k %>"><%= T.label %></option><% } %></select>
+    <label class="label mt">Not</label>
+    <textarea class="input" name="text" rows="4" maxlength="2000" required></textarea>
+    <div class="modal-actions"><button class="btn btn-muted" data-modal-close type="button">İptal</button><button class="btn btn-gold" type="submit">Kaydet</button></div>
+  </form>
+</div></div>
+<% } %>
+<%- include('../partials/foot') %>

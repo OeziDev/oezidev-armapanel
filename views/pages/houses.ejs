@@ -1,0 +1,27 @@
+<%- include('../partials/head') %>
+<div class="page-head"><div><div class="page-title">Evler</div><div class="page-sub"><%= fmt.num(total) %> kayıt</div></div></div>
+<form class="searchbar" method="get" action="/houses">
+  <input class="input" name="q" value="<%= q %>" placeholder="Sahip adı / Steam ID, ev #…">
+  <select class="select" name="owned"><option value="">Hepsi</option><option value="1" <%= owned === '1' ? 'selected' : '' %>>Sahipli</option><option value="0" <%= owned === '0' ? 'selected' : '' %>>Sahipsiz</option></select>
+  <button class="btn btn-gold" type="submit"><%- icon('search') %> Ara</button>
+  <% if (q || owned) { %><a class="btn btn-muted" href="/houses">Temizle</a><% } %>
+</form>
+<div class="card"><div class="table-wrap"><table class="t">
+  <thead><tr><th>#</th><th>Sahip</th><th>Konum (X / Y)</th><% if (hasContainers) { %><th>Depo</th><% } %><th>Garaj</th><th>Sahipli</th><th>Kayıt</th></tr></thead>
+  <tbody>
+  <% if (!rows.length) { %><tr><td colspan="7" class="empty">Kayıt yok.</td></tr><% } %>
+  <% rows.forEach(h => { const u = '/houses/' + h.id + '/update'; %>
+  <tr>
+    <td class="mono faint"><%= h.id %></td>
+    <td><%- include('../partials/player-link', { pid: h.pid, name: h.owner_name || h.pid }) %></td>
+    <td class="mono small"><span class="copy" data-copy="<%= h.pos %>"><%= h.coords || h.pos %></span></td>
+    <% if (hasContainers) { %><td class="mono small"><%= h.containers %></td><% } %>
+    <td><% if (can('houses.edit')) { %><input type="checkbox" data-set data-url="<%= u %>" data-field="garage" data-orig="<%= Number(h.garage) ? 1 : 0 %>" <%= Number(h.garage) ? 'checked' : '' %>><% } else { %><%= Number(h.garage) ? 'Evet' : '—' %><% } %></td>
+    <td><% if (can('houses.edit')) { %><input type="checkbox" data-set data-url="<%= u %>" data-field="owned" data-orig="<%= Number(h.owned) ? 1 : 0 %>" <%= Number(h.owned) ? 'checked' : '' %> data-confirm="Evin sahiplik durumu değişsin mi?"><% } else { %><span class="badge <%= Number(h.owned) ? 'b-green' : 'b-muted' %>"><%= Number(h.owned) ? 'sahipli' : 'boş' %></span><% } %></td>
+    <td class="small muted"><%= h.insert_time ? String(h.insert_time).slice(0, 10) : '' %></td>
+  </tr>
+  <% }) %>
+  </tbody>
+</table></div></div>
+<%- include('../partials/pager') %>
+<%- include('../partials/foot') %>
