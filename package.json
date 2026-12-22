@@ -21,7 +21,7 @@
     "ejs": "^3.1.10",
     "express": "^4.22.3",
     "express-session": "^1.19.0",
-    "mysql2": "^3.24.5"
+    "mysql2": "^3.25.0"
   },
   "author": "OeziDev (https://discord.gg/JNnkdBN5GP)"
 }
